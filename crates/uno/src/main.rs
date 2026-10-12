@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 use uno_core::im::ImModel;
 use uno_core::{
-    match_features, match_features_topk, score, DigestConfig, FeatureMatrix, MatchConfig,
-    PeptideDb, ProteinConfig, RtModel, ScoreConfig,
+    match_features, match_features_topk, score_with_anchors, DigestConfig, FeatureMatrix,
+    MatchConfig, PeptideDb, ProteinConfig, RtModel, ScoreConfig,
 };
 
 mod im_cli;
@@ -258,6 +258,18 @@ struct Cli {
     #[arg(long)]
     rt_library: Option<PathBuf>,
 
+    /// MS/MS PSM anchors for this run (TSV, header row): `peptide`, `charge`,
+    /// `rt` (minutes, the unit of the feature table's rtApex), optional
+    /// `ion_mobility` (1/K0); other columns are ignored. Peptides in Sage
+    /// notation, e.g. `PEPM[+15.9949]K` (I and L distinct). Anchors whose
+    /// peptide or modform is not in uno's target digest are skipped and counted.
+    /// The RT calibration and RT sigma are fitted on the anchors (frozen across
+    /// stages) instead of the mass-only bootstrap, and per-charge IM scales come
+    /// from anchors with ion_mobility. One curve per run, applied identically to
+    /// target and decoy peptides, so target-decoy FDR is not biased.
+    #[arg(long, conflicts_with_all = ["matrix", "matrix_long", "dump_candidate_peptides"])]
+    psm_anchors: Option<PathBuf>,
+
     /// Write the unique candidate peptide sequences (one per line) to this file
     /// and exit. Use to build a DeepLC RT library, then re-run with --rt-library.
     #[arg(long)]
@@ -461,6 +473,7 @@ struct Models {
     rt: Option<RtModel>,
     im: Option<ImModel>,
     library: Option<HashMap<String, f64>>,
+    anchors: Option<uno_core::anchors::PsmAnchors>,
 }
 fn load_models(cli: &Cli) -> Result<Models> {
     if cli.dump_candidate_peptides.is_some() {
@@ -468,6 +481,7 @@ fn load_models(cli: &Cli) -> Result<Models> {
             rt: None,
             im: None,
             library: None,
+            anchors: None,
         });
     }
     // Optional precomputed RT library (DeepLC). peptide<TAB>rt per line.
@@ -520,10 +534,28 @@ fn load_models(cli: &Cli) -> Result<Models> {
         }
     };
 
+    let anchors = match &cli.psm_anchors {
+        Some(p) => {
+            let a = uno_core::anchors::PsmAnchors::load(p)?;
+            log::info!(
+                "loaded {} PSM anchors ({} with ion mobility) from {}",
+                a.anchors.len(),
+                a.anchors
+                    .iter()
+                    .filter(|x| x.ion_mobility.is_some())
+                    .count(),
+                p.display()
+            );
+            Some(a)
+        }
+        None => None,
+    };
+
     Ok(Models {
         rt: rt_model,
         im: im_model,
         library: rt_library,
+        anchors,
     })
 }
 
@@ -597,7 +629,7 @@ fn search_loaded(
     );
 
     let t = Instant::now();
-    let result = score(
+    let result = score_with_anchors(
         matrix,
         db,
         &pfms,
@@ -605,6 +637,7 @@ fn search_loaded(
         models.im.as_ref(),
         models.library.as_ref(),
         &config.scoring,
+        models.anchors.as_ref(),
     );
     log::info!("scored in {:.1}s", t.elapsed().as_secs_f64());
 
@@ -866,6 +899,31 @@ mod seed_config_tests {
         assert_eq!(cfg.scoring.effective_rt_seed(), 9);
         assert_eq!(cfg.scoring.effective_cv_seed(), 9);
         assert_eq!(cfg.scoring.effective_classifier_seed(), 9);
+    }
+
+    #[test]
+    fn psm_anchors_flag_parses_and_conflicts_with_matrix() {
+        let cli = Cli::try_parse_from([
+            "uno",
+            "--features",
+            "run.tsv",
+            "--fasta",
+            "db.fasta",
+            "--psm-anchors",
+            "a.tsv",
+        ])
+        .unwrap();
+        assert_eq!(cli.psm_anchors, Some(PathBuf::from("a.tsv")));
+        assert!(Cli::try_parse_from([
+            "uno",
+            "--matrix",
+            "m.tsv",
+            "--fasta",
+            "db.fasta",
+            "--psm-anchors",
+            "a.tsv",
+        ])
+        .is_err());
     }
 
     #[test]

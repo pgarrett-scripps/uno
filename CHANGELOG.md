@@ -1,5 +1,24 @@
 # Changelog
 
+## [Unreleased]
+
+- `--psm-anchors <TSV>`: calibrate RT (and IM) on MS/MS PSM anchors from the
+  same run instead of uno's mass-only bootstrap. Columns `peptide` (Sage
+  notation, e.g. `PEPM[+15.9949]K`; I and L distinct), `charge`, `rt`
+  (minutes, the unit of the feature table's `rtApex`) and optional
+  `ion_mobility` (1/K0). Anchors are mapped to uno's target peptides by
+  stripped sequence and modform mass; the rest are skipped and counted in the
+  log. The monotone RT calibration is fitted on (predicted, observed) anchor
+  pairs with two rounds of MAD trimming, frozen across the RT stages, and the
+  RT sigma comes from the anchor residuals. Anchors with `ion_mobility` set
+  the per-charge observed/predicted IM scale (charges with at least 10
+  anchors; others keep the candidate median). The log reports anchors used,
+  the RT fit's median absolute residual, and IM scales per charge. FDR: the
+  anchors set one calibration curve per run, applied identically to target
+  and decoy peptides, so they do not bias target-decoy competition; they never
+  mark peptides as identified. Without the flag, output is unchanged.
+  Library: `uno_core::anchors`, `uno_core::score_with_anchors`.
+
 ## [0.1.0] - 2026-10-11
 
 First public release, on crates.io as `uno-ms` (command `uno`).

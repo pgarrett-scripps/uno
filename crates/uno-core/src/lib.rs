@@ -13,6 +13,7 @@
     clippy::large_enum_variant
 )]
 
+pub mod anchors;
 mod broad_rt;
 pub mod calibrate;
 pub mod cell_evidence;
@@ -44,7 +45,7 @@ pub use protein::{ProteinConfig, ProteinId};
 pub use rt::{rt_features, RtModel, RT_N_FEATURES};
 pub use rt_cnn::RtCnn;
 pub use rt_mlp::RtMlp;
-pub use score::{score, ScoreConfig, ScoreResult};
+pub use score::{score, score_with_anchors, ScoreConfig, ScoreResult};
 
 /// Mix a user-chosen seed into the fixed constants behind uno's stochastic
 /// stages: the global-pool decoy shuffle, RANSAC pair sampling, CV fold
