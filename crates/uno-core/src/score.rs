@@ -1287,6 +1287,12 @@ fn mass_anchor_calibration(
             pep_dev.insert(pi, dev);
             pep_all_feats.insert(pi, feats);
         }
+        // `--psm-locks force`: an MS/MS-locked peptide is observed on its locked feature.
+        if let Some(a) = anchor_cal {
+            for (&pi, &pos) in &a.locked {
+                pep_dev.insert(pi, (false, 0.0, pos));
+            }
+        }
         // Continuous-posterior scorer (UNO_CONTINUOUS): replace the ~30-point
         // deviation-cut SWEEP with ONE weighted pass. Each peptide's `dev` becomes a
         // posterior P(correct) from the target/decoy dev distributions; proteins are
@@ -1925,6 +1931,11 @@ fn mass_anchor_calibration(
                     pep_best.insert(pi, (decoy, pos, dev));
                 }
             }
+            if let Some(a) = anchor_cal {
+                for (&pi, &pos) in &a.locked {
+                    pep_best.insert(pi, (false, pos, 0.0));
+                }
+            }
             // Carry this candidate's RT+mass-gated peptide→feature map with its
             // result. Publishing here would leak the last evaluated candidate's
             // evidence into the winner's grouping and quantification outputs.
@@ -2419,6 +2430,11 @@ fn mass_anchor_calibration(
                     .map(|(k, &(pi, decoy, _, _))| (ml[k], decoy, pi))
                     .collect(),
             };
+            if let Some(a) = anchor_cal {
+                for r in rows.iter_mut().filter(|r| a.locked.contains_key(&r.2)) {
+                    r.0 = f64::INFINITY;
+                }
+            }
             rows.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then(a.2.cmp(&b.2)));
             let n = rows.len();
             // Ensemble cutoff sweep. The binomial background `p` is a global decoy
@@ -3565,7 +3581,11 @@ fn anchor_calibration(
         }
         _ => Default::default(),
     };
-    crate::anchors::AnchorCalibration { rt, im_scales }
+    crate::anchors::AnchorCalibration {
+        rt,
+        im_scales,
+        locked: Default::default(),
+    }
 }
 
 /// [`score`] with optional MS/MS PSM anchors (`--psm-anchors`). With `None`
@@ -3679,7 +3699,21 @@ pub fn score_with_anchors(
             }
         }
     }
-    let anchor_cal = anchors.map(|a| anchor_calibration(a, db, rt_model, im_model, rt_library));
+    let anchor_cal = anchors.map(|a| {
+        let mut cal = anchor_calibration(a, db, rt_model, im_model, rt_library);
+        if a.lock_mode == crate::anchors::LockMode::Force {
+            let lock: std::collections::HashSet<(u32, u32)> =
+                a.locks.iter().map(|l| (l.feature_idx, l.peptide_idx)).collect();
+            for (pos, &i) in reduced.iter().enumerate() {
+                let p = &pfms[i];
+                if p.isotope_offset == 0 && lock.contains(&(p.feature_idx, p.peptide_idx)) {
+                    cal.locked.entry(p.peptide_idx as usize).or_insert(pos);
+                }
+            }
+            log::info!("PSM locks (force): {} peptides counted as observed", cal.locked.len());
+        }
+        cal
+    });
     let run_anchor = |broad_rt_bootstrap, retain_zero| {
         // Early calibration exits publish nothing; each pass starts without
         // evidence from an earlier pass or search on this thread.

@@ -270,6 +270,14 @@ struct Cli {
     #[arg(long, conflicts_with_all = ["matrix", "matrix_long", "dump_candidate_peptides"])]
     psm_anchors: Option<PathBuf>,
 
+    /// Lock the --psm-anchors peptides to their MS1 features (same charge, mass
+    /// within the matching ppm, apex within 1 min of the PSM). `block`: no other
+    /// target or decoy peptide may use a locked feature. `force`: also count each
+    /// locked peptide as observed; a target-only boost, so uno's protein q-values
+    /// are no longer decoy-calibrated and FDR must be controlled downstream.
+    #[arg(long, value_enum, requires = "psm_anchors")]
+    psm_locks: Option<LockArg>,
+
     /// Write the unique candidate peptide sequences (one per line) to this file
     /// and exit. Use to build a DeepLC RT library, then re-run with --rt-library.
     #[arg(long)]
@@ -353,6 +361,12 @@ impl Config {
             self.scoring.seed = seed;
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+enum LockArg {
+    Block,
+    Force,
 }
 
 fn main() -> Result<()> {
@@ -628,6 +642,17 @@ fn search_loaded(
         t.elapsed().as_secs_f64()
     );
 
+    let mut pfms = pfms;
+    let mut anchors = models.anchors.clone();
+    if let (Some(a), Some(mode)) = (anchors.as_mut(), cli.psm_locks) {
+        a.lock_mode = match mode {
+            LockArg::Block => uno_core::anchors::LockMode::Block,
+            LockArg::Force => uno_core::anchors::LockMode::Force,
+        };
+        a.locks = uno_core::anchors::resolve_locks(a, db, matrix, config.matching.ppm_tolerance);
+        uno_core::anchors::apply_locks(&mut pfms, &a.locks, db, matrix);
+    }
+
     let t = Instant::now();
     let result = score_with_anchors(
         matrix,
@@ -637,7 +662,7 @@ fn search_loaded(
         models.im.as_ref(),
         models.library.as_ref(),
         &config.scoring,
-        models.anchors.as_ref(),
+        anchors.as_ref(),
     );
     log::info!("scored in {:.1}s", t.elapsed().as_secs_f64());
 

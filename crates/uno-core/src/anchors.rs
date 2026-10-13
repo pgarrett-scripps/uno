@@ -52,6 +52,10 @@ pub struct PsmAnchor {
 #[derive(Debug, Clone, Default)]
 pub struct PsmAnchors {
     pub anchors: Vec<PsmAnchor>,
+    /// `--psm-locks`: how the anchors' MS1 features are used (off by default).
+    pub lock_mode: LockMode,
+    /// Anchors pinned to MS1 features; filled by [`resolve_locks`].
+    pub locks: Vec<PsmLock>,
 }
 
 /// Parse a Sage-notation peptide into (stripped sequence, summed modification
@@ -152,7 +156,10 @@ impl PsmAnchors {
                 ion_mobility,
             });
         }
-        Ok(Self { anchors })
+        Ok(Self {
+            anchors,
+            ..Default::default()
+        })
     }
 }
 
@@ -314,6 +321,155 @@ pub fn im_scales(items: &[(u8, f64, f64)]) -> BTreeMap<u8, f64> {
 pub struct AnchorCalibration {
     pub rt: Option<AnchorRtFit>,
     pub im_scales: BTreeMap<u8, f64>,
+    /// `--psm-locks force`: locked target peptide -> reduced position of its locked PFM.
+    pub locked: HashMap<usize, usize>,
+}
+
+/// `--psm-locks` mode.
+///
+/// `block`: an anchor's MS1 feature may only be matched by the anchor's peptide;
+/// every other target and decoy PFM on that feature is removed. Applies to targets
+/// and decoys alike.
+///
+/// `force`: `block`, plus each locked peptide counts as observed (deviation 0, ranked
+/// first by the ML step). Only target peptides have MS/MS anchors, so this is a
+/// target-only boost: uno's own protein q-values are no longer decoy-calibrated and
+/// must be controlled downstream (Sherlock mirrors uno scores onto decoy PSMs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LockMode {
+    #[default]
+    Off,
+    Block,
+    Force,
+}
+
+/// One MS/MS anchor pinned to an MS1 feature.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PsmLock {
+    pub feature_idx: u32,
+    pub peptide_idx: u32,
+}
+
+/// Largest |anchor RT - feature apex RT| (minutes) for a lock.
+pub const LOCK_RT_WINDOW_MIN: f64 = 1.0;
+
+/// Pin each anchor to the MS1 feature with its charge, its modform's mass within
+/// `ppm` (monoisotopic, no isotope offset) and the apex nearest its RT within
+/// [`LOCK_RT_WINDOW_MIN`]. A feature claimed by two different peptides is not locked.
+pub fn resolve_locks(
+    anchors: &PsmAnchors,
+    db: &PeptideDb,
+    matrix: &crate::input::FeatureMatrix,
+    ppm: f64,
+) -> Vec<PsmLock> {
+    let mut by_seq: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (i, p) in db.peptides.iter().enumerate() {
+        if !p.decoy {
+            by_seq.entry(p.sequence.as_ref()).or_default().push(i);
+        }
+    }
+    let mut by_mass: Vec<usize> = (0..matrix.features.len()).collect();
+    by_mass.sort_by(|&a, &b| matrix.features[a].mass.total_cmp(&matrix.features[b].mass));
+    let mut owner: HashMap<u32, Option<u32>> = HashMap::new();
+    let (mut n_no_peptide, mut n_no_feature) = (0usize, 0usize);
+    for a in &anchors.anchors {
+        let (Some(m), Some(cands)) = (a.mass, by_seq.get(a.stripped.as_str())) else {
+            n_no_peptide += 1;
+            continue;
+        };
+        let Some(&pi) = cands
+            .iter()
+            .filter(|&&i| (db.peptides[i].mass - m).abs() <= MASS_TOL_DA)
+            .min_by(|&&i, &&j| {
+                (db.peptides[i].mass - m)
+                    .abs()
+                    .total_cmp(&(db.peptides[j].mass - m).abs())
+            })
+        else {
+            n_no_peptide += 1;
+            continue;
+        };
+        let pm = db.peptides[pi].mass;
+        let tol = pm * ppm * 1e-6;
+        let start = by_mass.partition_point(|&f| matrix.features[f].mass < pm - tol);
+        let best = by_mass[start..]
+            .iter()
+            .take_while(|&&f| matrix.features[f].mass <= pm + tol)
+            .filter(|&&f| {
+                let f = &matrix.features[f];
+                f.charge == a.charge && (f.rt - a.rt).abs() <= LOCK_RT_WINDOW_MIN
+            })
+            .min_by(|&&f, &&g| {
+                (matrix.features[f].rt - a.rt)
+                    .abs()
+                    .total_cmp(&(matrix.features[g].rt - a.rt).abs())
+            });
+        let Some(&fi) = best else {
+            n_no_feature += 1;
+            continue;
+        };
+        let e = owner.entry(fi as u32).or_insert(Some(pi as u32));
+        if *e != Some(pi as u32) {
+            *e = None;
+        }
+    }
+    let n_conflict = owner.values().filter(|o| o.is_none()).count();
+    let mut locks: Vec<PsmLock> = owner
+        .into_iter()
+        .filter_map(|(f, p)| {
+            p.map(|p| PsmLock {
+                feature_idx: f,
+                peptide_idx: p,
+            })
+        })
+        .collect();
+    locks.sort_unstable_by_key(|l| (l.feature_idx, l.peptide_idx));
+    log::info!(
+        "PSM locks: {} features locked from {} anchors; {} anchors without a uno modform, {} without a feature (charge, {} ppm, {} min), {} features claimed by two peptides (not locked)",
+        locks.len(),
+        anchors.anchors.len(),
+        n_no_peptide,
+        n_no_feature,
+        ppm,
+        LOCK_RT_WINDOW_MIN,
+        n_conflict
+    );
+    locks
+}
+
+/// Remove every PFM on a locked feature that is not the locked peptide (targets and
+/// decoys alike) and add the locked monoisotopic PFM when top-k matching dropped it.
+pub fn apply_locks(
+    pfms: &mut Vec<crate::matching::Pfm>,
+    locks: &[PsmLock],
+    db: &PeptideDb,
+    matrix: &crate::input::FeatureMatrix,
+) {
+    let owner: HashMap<u32, u32> = locks.iter().map(|l| (l.feature_idx, l.peptide_idx)).collect();
+    let before = pfms.len();
+    pfms.retain(|p| owner.get(&p.feature_idx).is_none_or(|&pi| pi == p.peptide_idx));
+    let removed = before - pfms.len();
+    let present: std::collections::HashSet<(u32, u32)> = pfms
+        .iter()
+        .filter(|p| p.isotope_offset == 0)
+        .map(|p| (p.feature_idx, p.peptide_idx))
+        .collect();
+    let mut added = 0;
+    for l in locks {
+        if present.contains(&(l.feature_idx, l.peptide_idx)) {
+            continue;
+        }
+        let center = matrix.features[l.feature_idx as usize].mass;
+        pfms.push(crate::matching::Pfm {
+            mass_error_ppm: (db.peptides[l.peptide_idx as usize].mass - center) / center * 1e6,
+            feature_idx: l.feature_idx,
+            peptide_idx: l.peptide_idx,
+            isotope_offset: 0,
+            decoy: false,
+        });
+        added += 1;
+    }
+    log::info!("PSM locks: removed {removed} competing PFMs, added {added} locked PFMs");
 }
 
 #[cfg(test)]
