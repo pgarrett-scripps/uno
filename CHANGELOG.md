@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Fix RT prediction cache corruption under concurrent searches. Every run used
+  to append its rows to one shared `<fingerprint>.tsv`; two searches running at
+  once interleaved mid-line, and the loader accepted the torn rows, so later
+  searches scored against wrong RT predictions (measured: protein depth at a 1%
+  entrapment ratio moved from 822 to 1026 on one benchmark acquisition). Each
+  write now publishes an immutable shard, written to a temporary file in the
+  cache directory and renamed into place only once complete, as the IM cache
+  already did. Rows are validated on load (a peptide sequence and a finite
+  number, nothing else), so a damaged shard costs cache hits instead of changing
+  a result, and the cache path carries a format segment (`tsv-v2`) so the old
+  single-file layout is never read. Cache-cold and cache-warm searches are
+  byte-identical to each other and to the published outputs.
+
 ## [0.1.0] - 2026-10-11
 
 First public release, on crates.io as `uno-ms` (command `uno`).
