@@ -445,9 +445,16 @@ pub fn apply_locks(
     db: &PeptideDb,
     matrix: &crate::input::FeatureMatrix,
 ) {
-    let owner: HashMap<u32, u32> = locks.iter().map(|l| (l.feature_idx, l.peptide_idx)).collect();
+    let owner: HashMap<u32, u32> = locks
+        .iter()
+        .map(|l| (l.feature_idx, l.peptide_idx))
+        .collect();
     let before = pfms.len();
-    pfms.retain(|p| owner.get(&p.feature_idx).is_none_or(|&pi| pi == p.peptide_idx));
+    pfms.retain(|p| {
+        owner
+            .get(&p.feature_idx)
+            .is_none_or(|&pi| pi == p.peptide_idx)
+    });
     let removed = before - pfms.len();
     let present: std::collections::HashSet<(u32, u32)> = pfms
         .iter()

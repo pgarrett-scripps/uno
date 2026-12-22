@@ -3702,15 +3702,21 @@ pub fn score_with_anchors(
     let anchor_cal = anchors.map(|a| {
         let mut cal = anchor_calibration(a, db, rt_model, im_model, rt_library);
         if a.lock_mode == crate::anchors::LockMode::Force {
-            let lock: std::collections::HashSet<(u32, u32)> =
-                a.locks.iter().map(|l| (l.feature_idx, l.peptide_idx)).collect();
+            let lock: std::collections::HashSet<(u32, u32)> = a
+                .locks
+                .iter()
+                .map(|l| (l.feature_idx, l.peptide_idx))
+                .collect();
             for (pos, &i) in reduced.iter().enumerate() {
                 let p = &pfms[i];
                 if p.isotope_offset == 0 && lock.contains(&(p.feature_idx, p.peptide_idx)) {
                     cal.locked.entry(p.peptide_idx as usize).or_insert(pos);
                 }
             }
-            log::info!("PSM locks (force): {} peptides counted as observed", cal.locked.len());
+            log::info!(
+                "PSM locks (force): {} peptides counted as observed",
+                cal.locked.len()
+            );
         }
         cal
     });
