@@ -283,6 +283,18 @@ mod schema_tests {
 /// decoys identically. Missing/invalid IM never triggers prediction or rejection.
 /// The relative residual is a classifier input, never an acceptance threshold.
 pub fn soft_residuals(model: &ImModel, items: &[(&str, u8, Option<f64>)]) -> Vec<Option<f64>> {
+    soft_residuals_with_scales(model, items, None)
+}
+
+/// [`soft_residuals`] with per-charge observed/predicted scales fixed in
+/// advance (from `--psm-anchors`). A charge present in `fixed` uses that scale;
+/// any other charge falls back to the candidate median. `None` is exactly
+/// [`soft_residuals`].
+pub fn soft_residuals_with_scales(
+    model: &ImModel,
+    items: &[(&str, u8, Option<f64>)],
+    fixed: Option<&std::collections::BTreeMap<u8, f64>>,
+) -> Vec<Option<f64>> {
     let valid: Vec<usize> = items
         .iter()
         .enumerate()
@@ -297,7 +309,7 @@ pub fn soft_residuals(model: &ImModel, items: &[(&str, u8, Option<f64>)]) -> Vec
         .zip(&predictions)
         .map(|(&i, &p)| (items[i].1, items[i].2.unwrap(), p))
         .collect();
-    let scaled = calibrated_residuals(&observed);
+    let scaled = calibrated_residuals_with(&observed, fixed);
     let mut result = vec![None; items.len()];
     for (&i, r) in valid.iter().zip(scaled) {
         result[i] = r;
@@ -311,14 +323,22 @@ pub fn soft_residuals(model: &ImModel, items: &[(&str, u8, Option<f64>)]) -> Vec
     result
 }
 
+#[cfg(test)]
 fn calibrated_residuals(items: &[(u8, f64, f64)]) -> Vec<Option<f64>> {
+    calibrated_residuals_with(items, None)
+}
+
+fn calibrated_residuals_with(
+    items: &[(u8, f64, f64)],
+    fixed: Option<&std::collections::BTreeMap<u8, f64>>,
+) -> Vec<Option<f64>> {
     let mut ratios: std::collections::BTreeMap<u8, Vec<f64>> = Default::default();
     for &(z, o, p) in items {
         if z > 0 && o.is_finite() && o > 0.0 && p.is_finite() && p > 0.0 {
             ratios.entry(z).or_default().push(o / p);
         }
     }
-    let scales: std::collections::BTreeMap<u8, f64> = ratios
+    let mut scales: std::collections::BTreeMap<u8, f64> = ratios
         .into_iter()
         .filter_map(|(z, mut v)| {
             // Do not infer a charge calibration from a handful of candidates.
@@ -331,6 +351,9 @@ fn calibrated_residuals(items: &[(u8, f64, f64)]) -> Vec<Option<f64>> {
             (median.is_finite() && median > 0.0).then_some((z, median))
         })
         .collect();
+    if let Some(fixed) = fixed {
+        scales.extend(fixed.iter().map(|(&z, &s)| (z, s)));
+    }
     items
         .iter()
         .map(|&(z, o, p)| {
@@ -466,5 +489,21 @@ mod soft_tests {
         let mut reverse = calibrated_residuals(&items);
         reverse.reverse();
         assert_eq!(r, reverse);
+    }
+
+    #[test]
+    fn fixed_anchor_scales_override_candidate_medians_per_charge() {
+        let mut items = vec![(2, 2.0, 1.0); 30];
+        items.extend(vec![(3, 3.0, 1.0); 30]);
+        let fixed: std::collections::BTreeMap<u8, f64> = [(2u8, 1.0)].into_iter().collect();
+        let r = calibrated_residuals_with(&items, Some(&fixed));
+        // charge 2 uses the anchor scale 1.0: (2 - 1) / 2
+        assert_eq!(r[0], Some(0.5));
+        // charge 3 keeps its candidate median
+        assert_eq!(r[30], Some(0.0));
+        assert_eq!(
+            calibrated_residuals_with(&items, None),
+            calibrated_residuals(&items)
+        );
     }
 }

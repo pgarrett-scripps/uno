@@ -525,8 +525,14 @@ fn mass_anchor_calibration(
     retain_zero_discovery_evidence: bool,
     broad_rt_bootstrap: bool,
     im_model: Option<&crate::im::ImModel>,
+    anchor_cal: Option<&crate::anchors::AnchorCalibration>,
 ) -> (Calibration, Vec<usize>, f64, f64) {
     use std::collections::{HashMap, HashSet};
+    // `--psm-anchors`: an RT calibration fitted on MS/MS anchors replaces the
+    // mass-bootstrap RANSAC (and the broad fit), stays frozen across stages, and
+    // sets rt_sig. The mass bootstrap still runs for the mass shift/sigma and the
+    // stage-1 confident set.
+    let anchor_rt = anchor_cal.and_then(|a| a.rt.as_ref());
     // Best mono (offset==0) match per peptide: (mass_error_ppm, reduced position).
     // A peptide is "matched" if this best error falls inside the current mass
     // window — binary set membership, exactly like ms1searchpy's `set(seqs)`.
@@ -866,7 +872,7 @@ fn mass_anchor_calibration(
     );
     // Experimental broad evidence ignores target/decoy and protein labels. The
     // mass bootstrap is unchanged; only its shift/gate defines this larger pool.
-    let broad = if broad_rt_bootstrap {
+    let broad = if broad_rt_bootstrap && anchor_rt.is_none() {
         let broad_gate = cfg.mass_anchor_ppm.min((3.0 * sigma).max(1.0));
         let broad_evidence: Vec<_> = reduced
             .iter()
@@ -893,8 +899,14 @@ fn mass_anchor_calibration(
         None
     };
     let broad_floor = 0.0; // Bounded candidate: diagnostic ambiguity floor is not applied.
-    let freeze_rt = broad.is_some();
-    let (cal, clean) = if let Some(b) = broad {
+    let freeze_rt = broad.is_some() || anchor_rt.is_some();
+    let (cal, clean) = if let Some(a) = anchor_rt {
+        log::info!(
+            "PSM-anchor RT calibration: {} of {} anchor peptides kept, median |residual| = {:.3} min, rt_sig = {:.3} min (frozen across stages; replaces the mass-anchor RANSAC fit)",
+            a.n_inliers, a.n_pairs, a.mad, a.sigma.clamp(0.3, 3.5)
+        );
+        (a.calibration.clone(), Vec::new())
+    } else if let Some(b) = broad {
         (b.calibration, b.clean)
     } else {
         if anchor_pos.is_empty() {
@@ -1037,6 +1049,17 @@ fn mass_anchor_calibration(
     let multi_cand = smooth_level >= 1;
     let est_rt_sig =
         |cal: &Calibration, confident: &HashSet<String>, m_shift: f64, m_gate: f64| -> f64 {
+            // PSM anchors: the RT accuracy is the anchors' residual spread around
+            // their own calibration (same floor, clamp and candidate multiplier).
+            if let Some(a) = anchor_rt {
+                if let Some(v) = std::env::var("UNO_RT_SIG")
+                    .ok()
+                    .and_then(|s| s.parse::<f64>().ok())
+                {
+                    return v;
+                }
+                return a.sigma.clamp(0.3, 3.5).max(rt_sig_floor.get()) * rt_sig_mult.get();
+            }
             let mut rr: Vec<f64> = Vec::new(); // best rt_diff per peptide (uno legacy)
             let mut all_rd: Vec<f64> = Vec::new(); // ALL confident-peptide PFM rt_diffs (ms1's noisygaus input)
                                                    // Sorted key order, not `&pep_pfms` directly: HashMap iteration is
@@ -1263,6 +1286,12 @@ fn mass_anchor_calibration(
         for (pi, dev, feats) in per_pep {
             pep_dev.insert(pi, dev);
             pep_all_feats.insert(pi, feats);
+        }
+        // `--psm-locks force`: an MS/MS-locked peptide is observed on its locked feature.
+        if let Some(a) = anchor_cal {
+            for (&pi, &pos) in &a.locked {
+                pep_dev.insert(pi, (false, 0.0, pos));
+            }
         }
         // Continuous-posterior scorer (UNO_CONTINUOUS): replace the ~30-point
         // deviation-cut SWEEP with ONE weighted pass. Each peptide's `dev` becomes a
@@ -1902,6 +1931,11 @@ fn mass_anchor_calibration(
                     pep_best.insert(pi, (decoy, pos, dev));
                 }
             }
+            if let Some(a) = anchor_cal {
+                for (&pi, &pos) in &a.locked {
+                    pep_best.insert(pi, (false, pos, 0.0));
+                }
+            }
             // Carry this candidate's RT+mass-gated peptide→feature map with its
             // result. Publishing here would leak the last evaluated candidate's
             // evidence into the winner's grouping and quantification outputs.
@@ -1943,7 +1977,11 @@ fn mass_anchor_calibration(
                             (db.peptides[pi].sequence.as_ref(), f.charge, f.im)
                         })
                         .collect();
-                    crate::im::soft_residuals(model, &queries)
+                    crate::im::soft_residuals_with_scales(
+                        model,
+                        &queries,
+                        anchor_cal.map(|a| &a.im_scales).filter(|s| !s.is_empty()),
+                    )
                 })
             } else {
                 None
@@ -2392,6 +2430,11 @@ fn mass_anchor_calibration(
                     .map(|(k, &(pi, decoy, _, _))| (ml[k], decoy, pi))
                     .collect(),
             };
+            if let Some(a) = anchor_cal {
+                for r in rows.iter_mut().filter(|r| a.locked.contains_key(&r.2)) {
+                    r.0 = f64::INFINITY;
+                }
+            }
             rows.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then(a.2.cmp(&b.2)));
             let n = rows.len();
             // Ensemble cutoff sweep. The binomial background `p` is a global decoy
@@ -3468,6 +3511,99 @@ pub fn score(
     rt_library: Option<&std::collections::HashMap<String, f64>>,
     cfg: &ScoreConfig,
 ) -> ScoreResult {
+    score_with_anchors(matrix, db, pfms, rt_model, im_model, rt_library, cfg, None)
+}
+
+/// Fit the run's RT calibration and per-charge IM scales from MS/MS PSM
+/// anchors. Predicted RT comes from the same source the search uses (RT
+/// library if given, else the RT model), so the calibration maps exactly the
+/// abstract RT the scorer applies it to.
+fn anchor_calibration(
+    anchors: &crate::anchors::PsmAnchors,
+    db: &PeptideDb,
+    rt_model: Option<&RtModel>,
+    im_model: Option<&crate::im::ImModel>,
+    rt_library: Option<&std::collections::HashMap<String, f64>>,
+) -> crate::anchors::AnchorCalibration {
+    let r = crate::anchors::resolve(anchors, db);
+    let seqs: Vec<&str> = r.rt.iter().map(|(s, _)| s.as_str()).collect();
+    let predicted: Vec<Option<f64>> = if let Some(lib) = rt_library {
+        seqs.iter().map(|s| lib.get(*s).copied()).collect()
+    } else if let Some(m) = rt_model {
+        crate::rt_cache::predict_many_cached(m, &seqs)
+            .into_iter()
+            .map(Some)
+            .collect()
+    } else {
+        vec![None; seqs.len()]
+    };
+    let pairs: Vec<(f64, f64)> =
+        r.rt.iter()
+            .zip(&predicted)
+            .filter_map(|((_, obs), p)| p.map(|p| (p, *obs)))
+            .collect();
+    log::info!(
+        "PSM anchors: {} rows, {} used ({} distinct peptides with predicted RT); skipped {} not in uno's target digest, {} with a modform uno does not generate",
+        r.n_rows, r.n_used, pairs.len(), r.n_missing_sequence, r.n_missing_modform
+    );
+    let rt = crate::anchors::fit_rt(&pairs);
+    if rt.is_none() {
+        log::warn!(
+            "PSM anchors: {} usable RT pairs < {}; falling back to the mass-anchor RT calibration",
+            pairs.len(),
+            crate::anchors::MIN_RT_ANCHORS
+        );
+    }
+    let im_scales = match im_model {
+        Some(m) if !r.im.is_empty() => {
+            let q: Vec<(&str, u8)> = r.im.iter().map(|(s, z, _)| (s.as_str(), *z)).collect();
+            let pred = m.predict_many_cached(&q);
+            let items: Vec<(u8, f64, f64)> =
+                r.im.iter()
+                    .zip(pred)
+                    .map(|((_, z, o), p)| (*z, *o, p))
+                    .collect();
+            let s = crate::anchors::im_scales(&items);
+            for (z, v) in &s {
+                log::info!(
+                    "PSM-anchor IM scale charge {}: observed/predicted = {:.4}",
+                    z,
+                    v
+                );
+            }
+            if s.is_empty() {
+                log::info!(
+                    "PSM anchors: no charge has >= {} IM anchors; IM scales come from candidates",
+                    crate::anchors::MIN_IM_ANCHORS_PER_CHARGE
+                );
+            }
+            s
+        }
+        _ => Default::default(),
+    };
+    crate::anchors::AnchorCalibration {
+        rt,
+        im_scales,
+        locked: Default::default(),
+    }
+}
+
+/// [`score`] with optional MS/MS PSM anchors (`--psm-anchors`). With `None`
+/// this is exactly [`score`]. With anchors, the RT calibration and RT sigma
+/// come from the anchors instead of the mass-only bootstrap, and per-charge IM
+/// scales from anchors replace the candidate medians. One curve per run,
+/// applied identically to targets and decoys, so target-decoy competition is
+/// unbiased; anchors never mark peptides or features as identified.
+pub fn score_with_anchors(
+    matrix: &FeatureMatrix,
+    db: &PeptideDb,
+    pfms: &[Pfm],
+    rt_model: Option<&RtModel>,
+    im_model: Option<&crate::im::ImModel>,
+    rt_library: Option<&std::collections::HashMap<String, f64>>,
+    cfg: &ScoreConfig,
+    anchors: Option<&crate::anchors::PsmAnchors>,
+) -> ScoreResult {
     let n_features = matrix.features.len();
     let reduced = reduce_top_k(pfms, n_features, cfg.top_k);
     log::info!(
@@ -3563,6 +3699,21 @@ pub fn score(
             }
         }
     }
+    let anchor_cal = anchors.map(|a| {
+        let mut cal = anchor_calibration(a, db, rt_model, im_model, rt_library);
+        if a.lock_mode == crate::anchors::LockMode::Force {
+            let lock: std::collections::HashSet<(u32, u32)> =
+                a.locks.iter().map(|l| (l.feature_idx, l.peptide_idx)).collect();
+            for (pos, &i) in reduced.iter().enumerate() {
+                let p = &pfms[i];
+                if p.isotope_offset == 0 && lock.contains(&(p.feature_idx, p.peptide_idx)) {
+                    cal.locked.entry(p.peptide_idx as usize).or_insert(pos);
+                }
+            }
+            log::info!("PSM locks (force): {} peptides counted as observed", cal.locked.len());
+        }
+        cal
+    });
     let run_anchor = |broad_rt_bootstrap, retain_zero| {
         // Early calibration exits publish nothing; each pass starts without
         // evidence from an earlier pass or search on this thread.
@@ -3578,6 +3729,7 @@ pub fn score(
             retain_zero,
             broad_rt_bootstrap,
             im_model,
+            anchor_cal.as_ref(),
         );
         let proteins = MASS_ANCHOR_PROTEINS.with(|c| std::mem::take(&mut *c.borrow_mut()));
         let peptides = MASS_ANCHOR_PEPTIDES.with(|c| {
