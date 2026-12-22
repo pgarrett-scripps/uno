@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `scoring.consensus_passes` (default 1, off): run the scoring stage several
+  times on the same features, decoys, matches and RT predictions, changing only
+  the RT-fit, cross-validation and classifier seeds, and report one protein list
+  from the mean binomial scores with target-decoy pair competition and the usual
+  q-value. The run manifest lists each pass. With 1 the output is unchanged.
 - Every search now writes a run manifest beside its first output file
   (`proteins.tsv` -> `proteins.tsv.manifest.json`; `run.manifest.json` in a
   `--matrix-batch-out` directory). It records the uno version, command line,

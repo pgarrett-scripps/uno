@@ -101,6 +101,10 @@ pub struct ScoreConfig {
     /// Override classifier row/column sampling and LightGBM hyperparameter
     /// search. Applies to both Sequoia and LightGBM. None uses `seed`.
     pub classifier_seed: Option<u64>,
+    /// Number of scoring passes combined into the reported protein list. Passes share
+    /// features, decoys, matches and RT predictions and differ in the RT-fit, CV and
+    /// classifier seeds; see `consensus`. 1 (the default) is the plain search.
+    pub consensus_passes: usize,
     /// Mass tolerance (ppm) the mass-anchor bootstrap starts at, and the ceiling it
     /// tightens toward as it recalibrates the per-run mass shift + sigma. Default 10
     /// (Orbitrap). For lower-accuracy instruments (e.g. timsTOF) set this wider —
@@ -177,6 +181,7 @@ impl Default for ScoreConfig {
             rt_seed: None,
             cv_seed: None,
             classifier_seed: None,
+            consensus_passes: 1,
             mass_anchor_ppm: 10.0,
             discriminant: "deviation".to_string(),
             // On by default IN FINE-TUNE MODE: refit only the MLP readout over its
@@ -224,6 +229,8 @@ pub struct ScoreResult {
     /// RT+mass-gated best feature per peptide (target and decoy), for the
     /// multi-sample quant rollup. Empty when the ML rescore stage did not run.
     pub peptides: Vec<PeptideHit>,
+    /// One entry per scoring pass when `consensus_passes` > 1, otherwise empty.
+    pub passes: Vec<crate::consensus::PassSummary>,
 }
 
 /// Per-PFM feature vector for the discriminant. `rt_diff`/`im_diff` are `None`
@@ -478,6 +485,7 @@ fn run_recovery_bootstraps(
         return ScoreResult {
             proteins: Vec::new(),
             peptides: Vec::new(),
+            passes: Vec::new(),
         };
     }
     let v3_started = std::time::Instant::now();
@@ -3563,7 +3571,7 @@ pub fn score(
             }
         }
     }
-    let run_anchor = |broad_rt_bootstrap, retain_zero| {
+    let run_anchor = |cfg: &ScoreConfig, broad_rt_bootstrap, retain_zero| {
         // Early calibration exits publish nothing; each pass starts without
         // evidence from an earlier pass or search on this thread.
         MASS_ANCHOR_PROTEINS.with(|c| c.borrow_mut().clear());
@@ -3590,12 +3598,45 @@ pub fn score(
                 })
                 .collect()
         });
-        ScoreResult { proteins, peptides }
+        ScoreResult {
+            proteins,
+            peptides,
+            passes: Vec::new(),
+        }
     };
     if !has_rt {
         log::warn!("no RT model or RT library available; uno requires retention time -- no proteins produced");
     }
-    run_recovery_bootstraps(has_rt, run_anchor)
+    let run_pass = |cfg: &ScoreConfig| {
+        run_recovery_bootstraps(has_rt, |broad, retain| run_anchor(cfg, broad, retain))
+    };
+    if cfg.consensus_passes <= 1 || !has_rt {
+        return run_pass(cfg);
+    }
+    let (mut proteins, mut peptides, mut passes) = (Vec::new(), Vec::new(), Vec::new());
+    for i in 0..cfg.consensus_passes {
+        let pass_cfg = crate::consensus::pass_config(cfg, i);
+        let result = run_pass(&pass_cfg);
+        let summary = crate::consensus::summarise(&pass_cfg, &result.proteins);
+        log::info!(
+            "consensus pass {} of {}: {} targets at 1%",
+            i + 1,
+            cfg.consensus_passes,
+            summary.targets_at_1pct
+        );
+        passes.push(summary);
+        proteins.push(result.proteins);
+        peptides.push(result.peptides);
+    }
+    let reported = crate::consensus::combine_proteins(&proteins);
+    let peptides = crate::consensus::combine_peptides(&peptides, &proteins, &reported, |i| {
+        &db.peptides[i as usize].proteins
+    });
+    ScoreResult {
+        proteins: reported,
+        peptides,
+        passes,
+    }
 }
 
 #[cfg(test)]
@@ -3745,6 +3786,7 @@ mod determinism_tests {
                     decoy,
                 })
                 .collect(),
+            passes: Vec::new(),
         }
     }
 

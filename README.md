@@ -109,6 +109,14 @@ is a pure function of input and seed. `uno --help` lists every flag.
 
 Targets and decoys are both written; filter on `decoy = 0` and `q_value`.
 
+With `scoring.consensus_passes` above 1, `binomial_score`, `coverage` and
+`observed_peptides` are means over the scoring passes (0 where a pass did not list the
+protein; `observed_peptides` is rounded), so `observed_peptides` is not a count of
+distinct peptides and can be 0 for a protein seen in a minority of passes. Protein
+groups use peptides reported by more than half of the passes; a protein with none uses
+the peptides of the pass that scored it highest. Only the protein list has been
+validated with several passes, not the quantification outputs.
+
 Each search also writes `<first output>.manifest.json`: the uno version, seeds, the
 settings the search used, any `UNO_*` environment variables, and a SHA-256 of every
 input file.

@@ -16,6 +16,7 @@
 mod broad_rt;
 pub mod calibrate;
 pub mod cell_evidence;
+pub mod consensus;
 pub mod database;
 pub mod decoy;
 pub mod digest;
