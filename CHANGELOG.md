@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `mean_rt_diff` in the protein table now holds its real value, the mean absolute
+  difference in minutes between observed and predicted retention time over the
+  protein's observed peptides. It was always 0.000. No other column changes.
 - The protein ensemble and classifier settings are now configurable:
   `scoring.ensemble_bands` (40), `scoring.ensemble_bands_used` (14) and
   `scoring.min_child_weight` (80). The defaults are the values uno already used.

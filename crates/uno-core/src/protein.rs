@@ -66,8 +66,9 @@ pub struct ProteinId {
     pub theoretical_peptides: usize,
     pub coverage: f64,
     pub binomial_score: f64,
-    /// Mean |rt_diff| of the protein's seen peptides (RT consistency). Real
-    /// proteins cluster near 0; lucky decoy proteins sit near the window edge.
+    /// Mean absolute difference (min) between observed and predicted RT over the
+    /// protein's observed peptides. With the classifier's band ensemble, taken from the
+    /// first band that reaches the reported peptide count.
     pub mean_rt_diff: f64,
     /// Mean |mass_z| and mean per-peptide discriminant score of seen peptides
     /// (features for the optional LDA rescorer).
@@ -191,6 +192,7 @@ pub(crate) fn score_proteins_feature_compete(
     theoretical: &FxHashMap<(bool, &str), u32>,
     decoy_theo: u64,
     fdr: f64,
+    abs_rt_diff: impl Fn(usize) -> f64,
 ) -> Vec<ProteinId> {
     let theo_of = |key: &(bool, &str)| theoretical.get(key).copied().unwrap_or(0) as usize;
     let mut prot_peps = observed;
@@ -314,6 +316,13 @@ pub(crate) fn score_proteins_feature_compete(
             t += 1;
         }
         let q = if t == 0 { 1.0 } else { d as f64 / t as f64 };
+        let mut won_peps: Vec<usize> = prot_peps
+            .get(&key)
+            .map(|s| s.iter().copied().collect())
+            .unwrap_or_default();
+        // Sorted so that the mean below adds in the same order in every run.
+        won_peps.sort_unstable();
+        let rt_sum: f64 = won_peps.iter().map(|&pi| abs_rt_diff(pi)).sum();
         proteins.push(ProteinId {
             accession: acc.to_string(),
             decoy,
@@ -321,7 +330,7 @@ pub(crate) fn score_proteins_feature_compete(
             theoretical_peptides: n,
             coverage: if n > 0 { kobs as f64 / n as f64 } else { 0.0 },
             binomial_score: score,
-            mean_rt_diff: 0.0,
+            mean_rt_diff: rt_sum / won_peps.len().max(1) as f64,
             mean_mass_z: 0.0,
             mean_pep_score: 0.0,
             q_value: q,
@@ -331,10 +340,6 @@ pub(crate) fn score_proteins_feature_compete(
         }
         // The winner claims the peaks of all its peptides; every peptide on a
         // claimed peak dies (removed from every protein), shrinking the pool.
-        let won_peps: Vec<usize> = prot_peps
-            .get(&key)
-            .map(|s| s.iter().copied().collect())
-            .unwrap_or_default();
         // The winner claims every peak under its peptides. Banning a peak decrements
         // each peptide on it; a peptide dies only when its LAST peak is claimed.
         let mut to_kill: Vec<usize> = Vec::new();
@@ -458,9 +463,11 @@ mod joint_alternative_tests {
         ]
         .into_iter()
         .collect();
-        let single = score_proteins_feature_compete(observed.clone(), &peaks, &theo, 1000, 0.01);
+        let single =
+            score_proteins_feature_compete(observed.clone(), &peaks, &theo, 1000, 0.01, |_| 0.0);
         peaks.insert(3, vec![0, 7, 8]);
-        let multiple = score_proteins_feature_compete(observed, &peaks, &theo, 1000, 0.01);
+        let multiple =
+            score_proteins_feature_compete(observed, &peaks, &theo, 1000, 0.01, |pi| pi as f64);
         assert_eq!(single[0].accession, "A");
         assert_eq!(multiple[0].accession, "A");
         assert_eq!(
@@ -471,6 +478,9 @@ mod joint_alternative_tests {
                 .observed_peptides,
             1
         );
+        // Mean over the peptides a protein still owns: A has 0, 1 and 2.
+        assert_eq!(multiple[0].mean_rt_diff, 1.0);
+        assert_eq!(single[0].mean_rt_diff, 0.0);
         // Two alternate peaks preserve ONE peptide, not two extra observations.
         assert_eq!(
             multiple

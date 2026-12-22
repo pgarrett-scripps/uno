@@ -895,6 +895,7 @@ impl<'a> MassAnchor<'a> {
                     theo,
                     decoy_theo_sum,
                     0.01,
+                    |pi| self.rt_diff(cal, pep_dev[&pi].2).unwrap_or(0.0).abs(),
                 );
                 let nt = scored
                     .iter()
@@ -1662,6 +1663,10 @@ impl<'a> MassAnchor<'a> {
                 (pi, features)
             })
             .collect();
+        let abs_rt_diff: rustc_hash::FxHashMap<usize, f64> = items
+            .iter()
+            .map(|&(pi, _, pos, _)| (pi, self.rt_diff(cal, pos).unwrap_or(0.0).abs()))
+            .collect();
         // One row per peptide, ranked by ML score, best first.
         let mut rows: Vec<(f64, bool, usize)> = items
             .iter()
@@ -1740,24 +1745,27 @@ impl<'a> MassAnchor<'a> {
                     theo,
                     decoy_theo_sum,
                     0.01,
+                    |pi| abs_rt_diff[&pi],
                 )
             })
             .collect();
-        let mut acc: HashMap<(bool, String), (f64, usize, usize)> = HashMap::new();
+        let mut acc: HashMap<(bool, String), (f64, usize, usize, f64)> = HashMap::new();
         for scored in &per_step {
             for p in scored {
                 let e = acc
                     .entry((p.decoy, p.accession.clone()))
-                    .or_insert((0.0, 0, 0));
+                    .or_insert((0.0, 0, 0, 0.0));
                 e.0 += p.binomial_score;
-                e.1 = e.1.max(p.observed_peptides);
+                if p.observed_peptides > e.1 {
+                    (e.1, e.3) = (p.observed_peptides, p.mean_rt_diff);
+                }
                 e.2 = p.theoretical_peptides;
             }
         }
         // Average per-pass binomial score; pair-compete target/decoy; (d+1)/t FDR.
         let mut ensembled: Vec<ProteinId> = acc
             .into_iter()
-            .map(|((decoy, accession), (s, obs, theo))| ProteinId {
+            .map(|((decoy, accession), (s, obs, theo, rt))| ProteinId {
                 accession,
                 decoy,
                 observed_peptides: obs,
@@ -1768,7 +1776,7 @@ impl<'a> MassAnchor<'a> {
                     0.0
                 },
                 binomial_score: s / bands_used as f64,
-                mean_rt_diff: 0.0,
+                mean_rt_diff: rt,
                 mean_mass_z: 0.0,
                 mean_pep_score: 0.0,
                 q_value: 1.0,
@@ -2145,6 +2153,13 @@ mod tests {
         let present = found.iter().filter(|a| **a < "P150").count();
         assert!(present >= 145, "found {present} of {PRESENT}");
         assert!(found.len() - present <= 3, "{found:?}");
+        // The present peptides elute within 0.05 min of the line they were made on.
+        for p in proteins
+            .iter()
+            .filter(|p| found.contains(&p.accession.as_str()) && p.accession.as_str() < "P150")
+        {
+            assert!(p.mean_rt_diff > 0.0 && p.mean_rt_diff < 0.2, "{p:?}");
+        }
         let (again, _) = w.search().unwrap().run(false, false).unwrap();
         assert_eq!(format!("{proteins:?}"), format!("{again:?}"));
     }
