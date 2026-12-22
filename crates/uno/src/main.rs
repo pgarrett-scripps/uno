@@ -11,6 +11,7 @@ use uno_core::{
 
 mod im_cli;
 mod koth_ingest;
+mod manifest;
 mod quant_cli;
 mod quant_export;
 mod rt_cli;
@@ -322,7 +323,7 @@ struct Cli {
     seed: Option<u64>,
 }
 
-#[derive(Debug, Default, serde::Deserialize)]
+#[derive(Debug, Default, serde::Deserialize, serde::Serialize)]
 #[serde(default)]
 struct Config {
     digest: DigestConfig,
@@ -331,6 +332,8 @@ struct Config {
     protein: ProteinConfig,
     /// Optional override for the built-in koth feature finder (`--raw` only).
     /// Absent → the bundled biosaur2-matching profile is used.
+    // Reported as TOML in the run manifest: JSON has no infinity, and koth uses it.
+    #[serde(skip_serializing)]
     koth: Option<koth_ms::config::KothConfig>,
 }
 
@@ -364,7 +367,8 @@ fn main() -> Result<()> {
     }
 
     if let Some(out) = &cli.matrix_batch_out {
-        return search_batch(&cli, &config, out);
+        search_batch(&cli, &config, out)?;
+        return write_manifest(&cli, &config, None, &out.join("run"));
     }
 
     let matrix_min_runs = cli
@@ -414,8 +418,10 @@ fn main() -> Result<()> {
                     );
                     }
                 }
-                koth_ingest::features_from_raw(raw, &koth_cfg)
-                    .with_context(|| format!("finding features in {}", raw.display()))?
+                let features = koth_ingest::features_from_raw(raw, &koth_cfg)
+                    .with_context(|| format!("finding features in {}", raw.display()))?;
+                config.koth = Some(koth_cfg); // for the run manifest
+                features
             }
             (None, None, Some(mp)) => {
                 let m = FeatureMatrix::load_matrix(mp, matrix_min_runs)
@@ -454,7 +460,82 @@ fn main() -> Result<()> {
     );
 
     let models = load_models(&cli)?;
-    search_loaded(&cli, &config, &matrix, &db, &models, None)
+    search_loaded(&cli, &config, &matrix, &db, &models, None)?;
+    if cli.dump_candidate_peptides.is_some() {
+        return Ok(());
+    }
+    let first_output = [
+        &cli.out_proteins,
+        &cli.out_peptides,
+        &cli.out_lfq,
+        &cli.out_abundance,
+        &cli.out_quant_evidence,
+        &cli.out_peptide_scores,
+    ]
+    .into_iter()
+    .find_map(|p| p.as_deref());
+    match first_output {
+        Some(output) => {
+            let min_runs =
+                (cli.matrix.is_some() || cli.matrix_long.is_some()).then_some(matrix_min_runs);
+            write_manifest(&cli, &config, min_runs, output)
+        }
+        None => Ok(()),
+    }
+}
+
+/// Record version, seeds, settings and hashed inputs beside `output`. `config` is
+/// the one the search used: command-line seed and Bruker defaults already applied.
+fn write_manifest(
+    cli: &Cli,
+    config: &Config,
+    matrix_min_runs: Option<u32>,
+    output: &std::path::Path,
+) -> Result<()> {
+    let mut inputs = serde_json::Map::new();
+    for (name, path) in [
+        ("features", &cli.features),
+        ("raw", &cli.raw),
+        ("matrix", &cli.matrix),
+        ("matrix_long", &cli.matrix_long),
+        ("fasta", &cli.fasta),
+        ("config", &cli.config),
+        ("rt_model", &cli.rt_model),
+        ("rt_library", &cli.rt_library),
+        ("im_model", &cli.im_model),
+    ] {
+        if let Some(path) = path {
+            inputs.insert(name.into(), manifest::describe(path)?);
+        }
+    }
+    let koth = config.koth.as_ref().map(toml::to_string).transpose()?;
+    manifest::write(
+        &manifest::path_for(output),
+        &serde_json::json!({
+            "manifest_version": 1,
+            "uno_version": env!("CARGO_PKG_VERSION"),
+            "command": std::env::args().collect::<Vec<_>>(),
+            "seeds": {
+                "decoy": config.digest.decoy_seed,
+                "rt": config.scoring.effective_rt_seed(),
+                "cv": config.scoring.effective_cv_seed(),
+                "classifier": config.scoring.effective_classifier_seed(),
+            },
+            "effective_config": config,
+            "koth_config_toml": koth,
+            "matrix_min_runs": matrix_min_runs,
+            "rt_source": if cli.rt_library.is_some() { "library" }
+                else if cli.rt_model.is_some() { "custom model" } else { "bundled" },
+            "im_source": if cli.no_im { "disabled" }
+                else if cli.im_model.is_some() { "custom model" } else { "bundled" },
+            "uno_environment": manifest::uno_env(
+                std::env::vars_os().filter_map(|(k, v)| {
+                    Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))
+                })
+            ),
+            "inputs": inputs,
+        }),
+    )
 }
 
 struct Models {

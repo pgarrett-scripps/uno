@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Every search now writes a run manifest beside its first output file
+  (`proteins.tsv` -> `proteins.tsv.manifest.json`; `run.manifest.json` in a
+  `--matrix-batch-out` directory). It records the uno version, command line,
+  resolved seeds, the configuration the search used (command-line seed and
+  Bruker defaults applied, plus koth's settings for `--raw`), every `UNO_*`
+  environment variable that was set, and the path, size and SHA-256 of each
+  input. Existing output files are unchanged.
 - Fix RT prediction cache corruption under concurrent searches. Every run used
   to append its rows to one shared `<fingerprint>.tsv`; two searches running at
   once interleaved mid-line, and the loader accepted the torn rows, so later

@@ -109,6 +109,10 @@ is a pure function of input and seed. `uno --help` lists every flag.
 
 Targets and decoys are both written; filter on `decoy = 0` and `q_value`.
 
+Each search also writes `<first output>.manifest.json`: the uno version, seeds, the
+settings the search used, any `UNO_*` environment variables, and a SHA-256 of every
+input file.
+
 ## Models
 
 Two sequence CNNs are embedded in the binary, so a search needs no model path,
