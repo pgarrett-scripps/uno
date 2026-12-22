@@ -26,7 +26,7 @@ def sha(path):
         return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
-def run(name, cmd, done):
+def run(name, cmd, done, ratio=None):
     if done.exists():
         return
     env = {k: v for k, v in os.environ.items() if not k.startswith("UNO_")}
@@ -36,6 +36,10 @@ def run(name, cmd, done):
         code = subprocess.run(["/usr/bin/time", "-v", *map(str, cmd)], env=env, stdout=log, stderr=log).returncode
     if code:
         sys.exit(f"{name} failed with exit code {code}")
+    # Proof that the method took effect: only ratio abundance logs its run offsets.
+    shown = "ratio abundance: log2 run offsets removed" in (OUT / "logs" / f"{name}.log").read_text()
+    if ratio is not None and shown != ratio:
+        sys.exit(f"{name}: ratio abundance active is {shown}, expected {ratio}")
     done.write_text("ok\n")
 
 
@@ -79,7 +83,7 @@ def main(stage, *arg):
             run(f"search_{arg[0]}_{method}", [UNO, "--config", ARCHIVE / "config/search.toml", "--fasta", FASTA,
                 "--rt-model", RT, "--seed", arg[0], "--matrix-long", OUT / "aligned", "--matrix-min-runs", "2",
                 "--out-proteins", d / "proteins.tsv", "--out-lfq", d / "lfq.tsv", "--out-abundance", d / "abundance.tsv",
-                "--abundance-method", method], done / f"search_{arg[0]}_{method}")
+                "--abundance-method", method], done / f"search_{arg[0]}_{method}", ratio=method == "ratio")
 
 
 if __name__ == "__main__":

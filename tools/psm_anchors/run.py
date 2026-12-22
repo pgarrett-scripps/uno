@@ -34,6 +34,14 @@ def sha(path):
         return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
+def check_active(arm, text):
+    """Exit unless uno's log shows this arm's options took effect, and no others."""
+    shown = ("PSM-anchor RT calibration:" in text, "PSM locks: removed" in text)
+    want = {"base": (False, False), "next": (False, False), "block": (True, True)}.get(arm, (True, False))
+    if shown != want:
+        sys.exit(f"{arm}: log shows (anchors, locks) = {shown}, expected {want}")
+
+
 def execute(cmd, log):
     env = {k: v for k, v in os.environ.items() if not k.startswith("UNO_")}
     threads = os.environ.get("AJS_CPU", "4")
@@ -76,6 +84,7 @@ def uno(arm, seed, run):
     if arm == "block":
         cmd += ["--psm-locks", "block"]
     execute(cmd, f"{out}.log")
+    check_active(arm, Path(f"{out}.log").read_text())
     Path(f"{out}.part").rename(out)
 
 
