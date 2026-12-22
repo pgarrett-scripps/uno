@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The protein ensemble and classifier settings are now configurable:
+  `scoring.ensemble_bands` (40), `scoring.ensemble_bands_used` (14) and
+  `scoring.min_child_weight` (80). The defaults are the values uno already used.
+- Warn about config keys that have no effect: eleven in `[scoring]`
+  (`calibration_fdr`, `bootstrap_rounds`, `iterations`, `max_train_rows`,
+  `seed_min_runs_frac`, `discriminant`, `ondata_rt`, `ondata_rt_lambda`,
+  `ondata_rt_finetune`, `mass_anchor`, `rt_calibrated`) and the whole `[protein]`
+  section. They are still accepted in this release.
 - Remove 40 undocumented `UNO_*` environment variables that switched on
   experiments rejected during development, and the code only they reached. The
   default search is unchanged. uno now warns when a `UNO_*` variable it does not

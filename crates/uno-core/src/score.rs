@@ -154,6 +154,48 @@ pub struct ScoreConfig {
     /// inclusion band, so it trades latency for depth. Set false for the plain
     /// deviation path.
     pub ml_rescore: bool,
+    /// Cumulative inclusion bands the ML-ranked peptides are cut into, and how many of
+    /// them, tightest first, the protein score is averaged over. Tuned on development
+    /// entrapment depth (run10, deephela).
+    pub ensemble_bands: usize,
+    pub ensemble_bands_used: usize,
+    /// Minimum child weight of the sequoia-boost classifier. Tuned on the same data.
+    pub min_child_weight: f64,
+}
+
+/// `[scoring]` keys that no longer do anything. They still parse, with a warning, so
+/// that existing config files keep working for one release.
+pub const UNUSED_SCORING_KEYS: [&str; 11] = [
+    "calibration_fdr",
+    "bootstrap_rounds",
+    "iterations",
+    "max_train_rows",
+    "seed_min_runs_frac",
+    "discriminant",
+    "ondata_rt",
+    "ondata_rt_lambda",
+    "ondata_rt_finetune",
+    "mass_anchor",
+    "rt_calibrated",
+];
+
+impl ScoreConfig {
+    /// Reject settings the protein ensemble or classifier cannot run with.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.ensemble_bands_used == 0 || self.ensemble_bands_used > self.ensemble_bands {
+            return Err(format!(
+                "scoring.ensemble_bands_used must be between 1 and ensemble_bands ({}), got {}",
+                self.ensemble_bands, self.ensemble_bands_used
+            ));
+        }
+        if !self.min_child_weight.is_finite() || self.min_child_weight < 0.0 {
+            return Err(format!(
+                "scoring.min_child_weight must be a number of at least 0, got {}",
+                self.min_child_weight
+            ));
+        }
+        Ok(())
+    }
 }
 
 impl Default for ScoreConfig {
@@ -200,6 +242,9 @@ impl Default for ScoreConfig {
             // deviation result. Reproducible only with the LightGBM seed pinning +
             // `items` sort below.
             ml_rescore: true,
+            ensemble_bands: 40,
+            ensemble_bands_used: 14,
+            min_child_weight: 80.0,
         }
     }
 }
@@ -561,6 +606,7 @@ fn sequoia_fold(
     train_label: &[Option<f64>],
     depth: u32,
     lr: f64,
+    min_child_weight: f64,
     iters: usize,
     test_fold: usize,
     seed: u64,
@@ -613,9 +659,6 @@ fn sequoia_fold(
             return;
         }
     };
-    // MIN_CHILD_WEIGHT was tuned on development data (run10, deephela). The 0.8 row and
-    // column sampling matches the LightGBM path.
-    const MIN_CHILD_WEIGHT: f64 = 80.0;
     let params = match TrainingParams::builder()
         .objective("binary:logistic")
         .tree_method(TreeMethod::Hist)
@@ -623,7 +666,7 @@ fn sequoia_fold(
         .eta(lr)
         .subsample(0.8)
         .colsample_bytree(0.8)
-        .min_child_weight(MIN_CHILD_WEIGHT)
+        .min_child_weight(min_child_weight)
         .lambda(1.0)
         .alpha(0.0)
         .gamma(0.0)
@@ -708,6 +751,7 @@ fn cv_train_predict_lgbm(
                     train_label,
                     depth,
                     lr,
+                    cfg.min_child_weight,
                     ROUNDS,
                     f,
                     cfg.effective_classifier_seed(),
@@ -1458,5 +1502,28 @@ mod stage_seed_tests {
             .map(|i| fold_of(i, 3, cfg.effective_cv_seed()))
             .collect();
         assert_ne!(original_folds, changed_folds);
+    }
+}
+
+#[cfg(test)]
+mod config_tests {
+    use super::*;
+
+    #[test]
+    fn unusable_ensemble_and_classifier_settings_are_rejected() {
+        let check = |v| serde_json::from_value::<ScoreConfig>(v).unwrap().validate();
+        assert!(ScoreConfig::default().validate().is_ok());
+        assert!(check(serde_json::json!({ "ensemble_bands_used": 0 })).is_err());
+        assert!(check(serde_json::json!({ "ensemble_bands": 10 })).is_err());
+        assert!(check(serde_json::json!({ "min_child_weight": -1.0 })).is_err());
+        assert!(check(serde_json::json!({ "ensemble_bands": 14 })).is_ok());
+    }
+
+    #[test]
+    fn unused_keys_still_parse() {
+        let shipped = serde_json::to_value(ScoreConfig::default()).unwrap();
+        for key in UNUSED_SCORING_KEYS {
+            assert!(shipped.get(key).is_some(), "{key}");
+        }
     }
 }

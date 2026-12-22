@@ -1675,7 +1675,7 @@ impl<'a> MassAnchor<'a> {
         // real peptide-rich proteins barely beat chance (scores collapse ~2.5 at
         // the FDR margin). Restricting to TIGHTER steps lowers the averaged p.
         //
-        // Average only the 14 TIGHTEST of 40
+        // By default average only the 14 TIGHTEST of 40
         // inclusion bands (roughly the top 2.5-35% of ML-ranked peptides), dropping
         // the loose junk-heavy passes that inflate the random-match background p.
         // Validated 2026-07-20 on 2 large HeLa runs (run10 775->1218, deephela-240min
@@ -1687,10 +1687,9 @@ impl<'a> MassAnchor<'a> {
         // run10 and deephela, which are development datasets from the same family
         // as the published benchmark. The manuscript discloses it as a tuned
         // default; do not present it as an independent result.
-        const BANDS: usize = 40;
-        const BANDS_USED: usize = 14;
-        let steps: Vec<usize> = (1..=BANDS_USED)
-            .map(|step| (n * step / BANDS).max(1).min(n))
+        let (bands, bands_used) = (cfg.ensemble_bands, cfg.ensemble_bands_used);
+        let steps: Vec<usize> = (1..=bands_used)
+            .map(|step| (n * step / bands).max(1).min(n))
             .collect();
         let diagnostic = cfg.diagnostic_peptides_path.as_ref().map(|_| {
             let rank_by: HashMap<usize, usize> = rows
@@ -1768,7 +1767,7 @@ impl<'a> MassAnchor<'a> {
                 } else {
                     0.0
                 },
-                binomial_score: s / BANDS_USED as f64,
+                binomial_score: s / bands_used as f64,
                 mean_rt_diff: 0.0,
                 mean_mass_z: 0.0,
                 mean_pep_score: 0.0,
@@ -1813,7 +1812,7 @@ impl<'a> MassAnchor<'a> {
             .filter(|p| !p.decoy && p.q_value <= 0.01)
             .count();
         log::info!("mass-anchor ML qpred-ensemble: {} peptides ranked, {}-step cumulative sweep; {} confident proteins (vs {} deviation)",
-            n, BANDS_USED, ml_n, deviation_n);
+            n, bands_used, ml_n, deviation_n);
         (ensembled, diagnostic)
     }
 
