@@ -30,9 +30,8 @@ two-condition contrast.
 The published command is `uno`; the crate is `uno-ms` (the `uno` name on
 crates.io belongs to an unrelated crate).
 
-**Platform: Linux x86_64 only.** The classifier backend links a vendored,
-prebuilt `lib_lightgbm.so` (LightGBM 4.6.0, from the manylinux PyPI wheel),
-and no other platform is built or tested.
+The default build is pure Rust and is tested on Linux, macOS and Windows. The
+0.1.0 release below is Linux x86_64 only.
 
 Prebuilt binary (no Rust toolchain needed):
 
@@ -42,8 +41,8 @@ tar xzf uno-linux-x86_64.tar.gz
 ./uno-linux-x86_64/uno --version
 ```
 
-The archive holds `uno` and `lib_lightgbm.so` side by side; keep them in the
-same directory.
+The 0.1.0 archive holds `uno` and `lib_lightgbm.so` side by side; keep them in
+the same directory.
 
 From crates.io (Rust 1.97 or newer):
 
@@ -62,6 +61,10 @@ cargo build --release   # binary at target/release/uno
 Thermo `.raw` input is the `thermo` feature, on by default, through koth-ms's
 pure-Rust reader (no .NET runtime). `cargo install uno-ms --no-default-features`
 drops it; mzML and Bruker `.d` need no feature.
+
+The `lightgbm` feature, off by default and Linux x86_64 only, adds LightGBM as an
+alternative classifier. It links a vendored, prebuilt `lib_lightgbm.so` (LightGBM
+4.6.0, from the manylinux PyPI wheel).
 
 ## Quick start
 

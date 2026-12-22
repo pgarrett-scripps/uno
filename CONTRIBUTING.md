@@ -26,7 +26,7 @@ cargo build --locked
 cargo test --locked
 ```
 
-uno requires Rust **1.97+** and builds on Linux x86_64. `rust-toolchain.toml`
+uno requires Rust **1.97+** and builds on Linux, macOS and Windows. `rust-toolchain.toml`
 pins the development compiler.
 
 ## Code style
