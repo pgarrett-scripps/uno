@@ -1035,6 +1035,10 @@ fn mass_anchor_calibration(
         .unwrap_or(2);
     let smooth = smooth_level == 1;
     let multi_cand = smooth_level >= 1;
+    // EXPERIMENT ONLY (exp/rt-sigma-floor): the two absolute RT-sigma floors, in
+    // minutes. Unset = the shipped 0.3 / 0.5. See `rt_floor_override`.
+    let rt_floor_est = rt_floor_override("UNO_RT_FLOOR_EST", 0.3, &matrix.features).min(3.5);
+    let rt_floor_ml = rt_floor_override("UNO_RT_FLOOR_ML", 0.5, &matrix.features);
     let est_rt_sig =
         |cal: &Calibration, confident: &HashSet<String>, m_shift: f64, m_gate: f64| -> f64 {
             let mut rr: Vec<f64> = Vec::new(); // best rt_diff per peptide (uno legacy)
@@ -1110,12 +1114,12 @@ fn mass_anchor_calibration(
             // deviation stage finds nothing). Read the peak instead on that path only.
             if rescued_bootstrap {
                 return gaussian_core_sigma(rr.into_iter(), 15.0)
-                    .clamp(0.3, 3.5)
+                    .clamp(rt_floor_est, 3.5)
                     .max(rt_sig_floor.get())
                     * rt_sig_mult.get();
             }
             clipped_sigma(rr.into_iter())
-                .clamp(0.3, 3.5)
+                .clamp(rt_floor_est, 3.5)
                 .max(rt_sig_floor.get())
                 * rt_sig_mult.get()
         };
@@ -1846,7 +1850,8 @@ fn mass_anchor_calibration(
             // feature under the winning calibration. Scoring every PFM and taking the
             // per-peptide MAX inflates random peptides (max-of-many); ms1searchpy
             // applies the ML to mass+RT-gated PFMs, so we gate to the best one here.
-            let rt_sig_ml = est_rt_sig(best_cal, &conf, best_shift, best_gate).max(0.5);
+            let rt_sig_ml = est_rt_sig(best_cal, &conf, best_shift, best_gate).max(rt_floor_ml);
+            log::debug!("mass-anchor ML rt_sig {rt_sig_ml:.4}");
             // combined_score gate on the ML CANDIDATE set (koth feature-quality ML
             // score). Junk low-quality features carry most of the coincidental yeast
             // matches that flood the mid-tier (@5%); a real human peptide keeps its
@@ -3288,6 +3293,40 @@ fn robust_sigma(vals: impl Iterator<Item = f64>) -> f64 {
     (mad / 0.6745).max(1e-9)
 }
 
+/// EXPERIMENT ONLY: an RT-sigma floor (minutes) overridable from the environment.
+/// `VAR=0.05` sets it in minutes; `VAR=span:0.02` sets it to that fraction of the
+/// run's RT span. Unset returns `default` untouched. Malformed values panic, so a
+/// mistyped arm cannot silently run as the baseline.
+fn rt_floor_override(var: &str, default: f64, features: &[crate::input::Feature]) -> f64 {
+    let Ok(raw) = std::env::var(var) else {
+        return default;
+    };
+    let floor = parse_rt_floor(&raw, || rt_span(features.iter().map(|f| f.rt)))
+        .unwrap_or_else(|| panic!("{var}={raw}: expected minutes > 0 or span:<fraction>"));
+    log::info!("{var}={raw}: RT-sigma floor {floor:.4} min (default {default})");
+    floor
+}
+
+fn parse_rt_floor(raw: &str, span: impl FnOnce() -> f64) -> Option<f64> {
+    let floor = match raw.strip_prefix("span:") {
+        Some(frac) => frac.parse::<f64>().ok()? * span(),
+        None => raw.parse::<f64>().ok()?,
+    };
+    (floor.is_finite() && floor > 0.0).then_some(floor)
+}
+
+/// 1st-to-99th percentile width of the feature apex RTs (minutes). Percentiles, not
+/// min/max, so a few features in the dead volume or wash do not set the scale.
+fn rt_span(rts: impl Iterator<Item = f64>) -> f64 {
+    let mut v: Vec<f64> = rts.filter(|x| x.is_finite()).collect();
+    if v.is_empty() {
+        return 0.0;
+    }
+    v.sort_unstable_by(f64::total_cmp);
+    let at = |q: f64| v[((v.len() - 1) as f64 * q).round() as usize];
+    at(0.99) - at(0.01)
+}
+
 /// Sigma of the Gaussian CORE of a centered sample, via iterative sigma-clipping.
 /// Real mass/RT errors form a tight Gaussian on a flat random-match background;
 /// MAD is inflated by that background. Restricting to |x| <= 2.5σ and recomputing
@@ -3939,6 +3978,16 @@ mod determinism_tests {
             assert_eq!(later.proteins[0].accession, "candidate_20_0");
             assert_eq!(later.peptides, vec![(7, 20, false)]);
         }
+    }
+
+    #[test]
+    fn rt_floor_parses_minutes_and_span_and_rejects_junk() {
+        assert_eq!(parse_rt_floor("0.05", || 10.0), Some(0.05));
+        assert_eq!(parse_rt_floor("span:0.02", || 10.0), Some(0.2));
+        for bad in ["", "abc", "0", "-1", "NaN", "span:", "span:0"] {
+            assert_eq!(parse_rt_floor(bad, || 10.0), None, "{bad}");
+        }
+        assert_eq!(rt_span((0..=100).map(f64::from)), 98.0);
     }
 
     /// `clipped_sigma` must not depend on the order it sees its sample.
