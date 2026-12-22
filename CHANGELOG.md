@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `--abundance-method ratio` (experimental) for `--out-abundance`: protein
+  abundance from median pairwise peptide ratios between runs, aligned on the most
+  common level across proteins. The default, `sum`, is unchanged.
 - Every search now writes a run manifest beside its first output file
   (`proteins.tsv` -> `proteins.tsv.manifest.json`; `run.manifest.json` in a
   `--matrix-batch-out` directory). It records the uno version, command line,

@@ -104,7 +104,7 @@ is a pure function of input and seed. `uno --help` lists every flag.
 | Peptides | `--out-peptides` | `peptide`, `decoy`, `proteins`, `charge`, `mass`, `rt`, one intensity column per run (matrix input) |
 | Peptide scores | `--out-peptide-scores` | `peptide`, `decoy`, `proteins`, `feature_idx`, `ml`, `deviation`, `rank_fraction`, `in_ensemble`, `ml_selected`, ... (read by `uno quant`) |
 | Precursor matrix | `--out-lfq` | one row per peptide and charge with its intensity in each run (`--matrix` only) |
-| Protein abundance | `--out-abundance` | one row per protein group with its summed intensity per run (`--matrix` only) |
+| Protein abundance | `--out-abundance` | one row per protein group with its summed intensity per run (`--matrix` only); `--abundance-method ratio` is an experimental alternative |
 | Quant evidence | `--out-quant-evidence` | single-run target and decoy MS1 evidence for `uno quant` |
 
 Targets and decoys are both written; filter on `decoy = 0` and `q_value`.
