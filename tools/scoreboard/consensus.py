@@ -10,7 +10,7 @@ judge depth and calibration against the single searches. No engine code.
           gives each target an error probability d / (1 - d); average it over searches
           (missing = 1); q is the running mean of that average. Design D.
 
-  consensus.py            compare the designs on the scoreboard's archived searches
+  consensus.py [ARM ..]   compare the designs on the scoreboard's archived searches
 
 Calibration is the combined entrapment estimate on the design's own q list:
 yeast * (1 + n_human / n_yeast) / (human + yeast).
@@ -185,12 +185,13 @@ def summarise(results, load_of, scale, boots=4000):
         print(sum(map(len, files.values())), *cells, sep=" | ")
 
 
-def main():
+def main(arms):
     import scoreboard as S
+    arms = arms or S.ARMS
     inp = S.inputs()
     scale, load_of = inp["n_human"] / inp["n_yeast"], {f["dataset"]: f["load"] for f in inp["files"]}
     jobs = []
-    for arm in S.ARMS:
+    for arm in arms:
         for d in load_of:
             vary = sorted((S.RUNS / "base").glob(f"{arm}.{d}.*.tsv")) + sorted((S.RUNS / "base_s34").glob(f"{arm}.{d}.*.tsv"))
             fixed = []
@@ -212,4 +213,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:])
