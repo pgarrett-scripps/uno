@@ -2,7 +2,7 @@
 """Paired depth scoreboard for uno: one variant (binary + config + env) against a baseline.
 
   scoreboard.py submit NAME --binary B [--config C] [--env K=V] [--arms ..] [--seeds ..] [--groups ..]
-  scoreboard.py report NAME [--baseline base] [--identical]
+  scoreboard.py report NAME [--baseline base] [--identical N]
   scoreboard.py null [--baseline base]
 
 `submit` freezes the binary and config under $UNO_SCOREBOARD_DIR/runs/NAME, then queues
@@ -227,6 +227,8 @@ def report(a):
         for k in keys:
             if new[k]["sha"] != base[k]["sha"]:
                 print("differs:", *k)
+        if len(keys) != a.identical:
+            sys.exit(f"expected {a.identical} searches, found {len(keys)}")
         sys.exit(same != len(keys))
     seeds = sorted({k[2] for k in keys})
     units = [u for u in sorted({k[:2] for k in keys}) if all((*u, s) in keys for s in seeds)]
@@ -323,7 +325,7 @@ q.set_defaults(f=chunk)
 q = sub.add_parser("report")
 q.add_argument("name")
 q.add_argument("--baseline", default="base")
-q.add_argument("--identical", action="store_true", help="exit nonzero unless every output is byte-identical")
+q.add_argument("--identical", type=int, metavar="N", help="exit nonzero unless exactly N outputs exist and all are byte-identical")
 q.set_defaults(f=report)
 q = sub.add_parser("null")
 q.add_argument("--baseline", default="base")
