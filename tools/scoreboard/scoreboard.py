@@ -69,15 +69,16 @@ def submit(a):
         shutil.copy2(a.binary, run / "uno")
         shutil.copy2(a.config or inp["config"], run / "config.toml")
         spec_path.write_text(json.dumps(spec, indent=1))
-    files = [f for f in inp["files"] if not a.groups or f["group"] in a.groups]
+    files = [f for f in inp["files"] if (not a.groups or f["group"] in a.groups)
+             and (not a.datasets or f["dataset"] in a.datasets)]
     for arm in a.arms:
         for seed in a.seeds:
-            for i in range(0, len(files), BLOCK):
-                block = [f["dataset"] for f in files[i:i + BLOCK]]
+            for i in range(0, len(files), a.per_job):
+                block = [f["dataset"] for f in files[i:i + a.per_job]]
                 if all((run / f"{arm}.{d}.{seed}.tsv").exists() for d in block):
                     continue
                 cmd = ["ajs", "submit", "--json", "-c", "8", "-m", "4G", "-t", "30m", "-p", "uno",
-                       "--meta", "est=5m", "-T", f"uno {a.name} {arm} s{seed} b{i // BLOCK}",
+                       "--meta", "est=5m", "-T", f"uno {a.name} {arm} s{seed} b{i // a.per_job}",
                        "-d", a.why or f"uno scoreboard, variant {a.name}"]
                 for j in a.after_ok:
                     cmd += ["--after-ok", str(j)]
@@ -86,7 +87,7 @@ def submit(a):
                 out = subprocess.run(cmd, capture_output=True, text=True)
                 if out.returncode:
                     sys.exit(out.stdout + out.stderr)
-                print(json.loads(out.stdout)["id"], a.name, arm, seed, i // BLOCK)
+                print(json.loads(out.stdout)["id"], a.name, arm, seed, i // a.per_job)
 
 
 def chunk(a):
@@ -313,6 +314,8 @@ q.add_argument("--env", action="append", default=[], metavar="K=V")
 q.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS))
 q.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
 q.add_argument("--groups", nargs="+")
+q.add_argument("--datasets", nargs="+")
+q.add_argument("--per-job", type=int, default=BLOCK, help="files per ajs job")
 q.add_argument("--after-ok", nargs="+", type=int, default=[])
 q.add_argument("--why")
 q.set_defaults(f=submit)
