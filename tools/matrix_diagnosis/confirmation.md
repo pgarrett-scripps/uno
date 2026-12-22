@@ -1,4 +1,4 @@
-# Confirmation of ratio abundance on PXD028735 (proposed 2026-12-22, nothing run)
+# Confirmation of ratio abundance on PXD028735 (approved by the lead 2026-12-22, before any run)
 
 Dataset: Orbitrap DDA arm, Q Exactive HF-X, 24 runs, 150 min. Conditions A and B, three
 samples each (Alpha, Beta, Gamma), four injections per sample. Human is constant; A over B
@@ -20,6 +20,10 @@ seed is judged; the median seed decides. All must hold:
     proportions, resampling protein groups, below 1
  2. true calls (yeast up, E. coli down) at least 0.95 times `sum`
  3. median absolute log2 error of yeast and E. coli groups at most 0.05 above `sum`
+INCONCLUSIVE, not a pass, if `sum` gives fewer than 20 human calls over the three pooled
+contrasts in the median seed (rule added by the lead before any run).
+A seed passes if all three marks hold; the verdict is the one shared by two of three seeds.
+Runs that the shared features cannot link to a group's largest linked set are missing.
 Reported, not judged: 12 v 12, each species, each contrast, each seed, the absolute human
 share (a lower bound on the false discovery proportion), groups without a value.
 Species: groups whose members are all from one species; mixed groups are left out.

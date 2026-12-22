@@ -1,0 +1,82 @@
+{
+ "contrasts": {
+  "Alpha": {
+   "high": [
+    "Condition_A_Sample_Alpha_01",
+    "Condition_A_Sample_Alpha_02",
+    "Condition_A_Sample_Alpha_03",
+    "Condition_A_Sample_Alpha_04"
+   ],
+   "low": [
+    "Condition_B_Sample_Alpha_01",
+    "Condition_B_Sample_Alpha_02",
+    "Condition_B_Sample_Alpha_03",
+    "Condition_B_Sample_Alpha_04"
+   ]
+  },
+  "Beta": {
+   "high": [
+    "Condition_A_Sample_Beta_01",
+    "Condition_A_Sample_Beta_02",
+    "Condition_A_Sample_Beta_03",
+    "Condition_A_Sample_Beta_04"
+   ],
+   "low": [
+    "Condition_B_Sample_Beta_01",
+    "Condition_B_Sample_Beta_02",
+    "Condition_B_Sample_Beta_03",
+    "Condition_B_Sample_Beta_04"
+   ]
+  },
+  "Gamma": {
+   "high": [
+    "Condition_A_Sample_Gamma_01",
+    "Condition_A_Sample_Gamma_02",
+    "Condition_A_Sample_Gamma_03",
+    "Condition_A_Sample_Gamma_04"
+   ],
+   "low": [
+    "Condition_B_Sample_Gamma_01",
+    "Condition_B_Sample_Gamma_02",
+    "Condition_B_Sample_Gamma_03",
+    "Condition_B_Sample_Gamma_04"
+   ]
+  }
+ },
+ "extra": {
+  "all 12 v 12": {
+   "high": [
+    "Condition_A_Sample_Alpha_01",
+    "Condition_A_Sample_Alpha_02",
+    "Condition_A_Sample_Alpha_03",
+    "Condition_A_Sample_Alpha_04",
+    "Condition_A_Sample_Beta_01",
+    "Condition_A_Sample_Beta_02",
+    "Condition_A_Sample_Beta_03",
+    "Condition_A_Sample_Beta_04",
+    "Condition_A_Sample_Gamma_01",
+    "Condition_A_Sample_Gamma_02",
+    "Condition_A_Sample_Gamma_03",
+    "Condition_A_Sample_Gamma_04"
+   ],
+   "low": [
+    "Condition_B_Sample_Alpha_01",
+    "Condition_B_Sample_Alpha_02",
+    "Condition_B_Sample_Alpha_03",
+    "Condition_B_Sample_Alpha_04",
+    "Condition_B_Sample_Beta_01",
+    "Condition_B_Sample_Beta_02",
+    "Condition_B_Sample_Beta_03",
+    "Condition_B_Sample_Beta_04",
+    "Condition_B_Sample_Gamma_01",
+    "Condition_B_Sample_Gamma_02",
+    "Condition_B_Sample_Gamma_03",
+    "Condition_B_Sample_Gamma_04"
+   ]
+  }
+ },
+ "truth": {
+  "YEAST": 1,
+  "ECOLI": -2
+ }
+}
