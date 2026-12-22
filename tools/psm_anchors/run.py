@@ -24,6 +24,7 @@ FASTA, RT, CONFIG = STUDY / "ionstar/database.fasta", STUDY / "ionstar/rt.urtc",
 RUNS = sorted(p.name for p in (STUDY / "ionstar/features").iterdir())
 SHUFFLED = (RUNS[0], RUNS[-1])
 SAGE = Path("/usr/local/bin/sage")
+SETTINGS = Path(__file__).with_name("sage.json")
 BINARY = {a: OUT / ("uno_next" if a == "next" else "uno") for a in ("base", "anchors", "block", "shuffled", "next")}
 
 
@@ -47,7 +48,7 @@ def msms(run):
     if (d / "anchors.tsv").exists():
         return
     d.mkdir(parents=True, exist_ok=True)
-    execute([SAGE, OUT / "sage.json", "-f", FASTA, "-o", d, MZML / f"{run}.gz"], d / "log.txt")
+    execute([SAGE, SETTINGS, "-f", FASTA, "-o", d, MZML / f"{run}.gz"], d / "log.txt")
     with open(d / "results.sage.tsv") as fh:
         rows = [r for r in csv.DictReader(fh, delimiter="\t") if r["label"] == "1" and r["rank"] == "1"
                 and float(r["spectrum_q"]) <= 0.01]
@@ -79,7 +80,7 @@ def uno(arm, seed, run):
 
 def submit():
     assert len(RUNS) == 20 and all((MZML / f"{r}.gz").exists() for r in RUNS)
-    frozen = [BINARY["base"], BINARY["next"], SAGE, OUT / "sage.json", FASTA, RT, CONFIG]
+    frozen = [BINARY["base"], BINARY["next"], SAGE, SETTINGS, FASTA, RT, CONFIG]
     (OUT / "frozen.json").write_text(json.dumps({str(p): sha(p) for p in frozen}, indent=1) + "\n")
 
     def ajs(title, cpu, mem, est, args, after=()):
