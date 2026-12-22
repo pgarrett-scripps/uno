@@ -70,14 +70,22 @@ if missing or len(R.RUNS) != EXPECT:
 D = {(a, s, r): score(a, s, r) for a in ("base", "anchors") for s in SEEDS for r in R.RUNS}
 short = {r: re.sub(r"_150304.*ecoli_(.).*", r"_\1", r) for r in R.RUNS}
 
+med = {(a, r, k): st.median(D[a, s, r][k] for s in SEEDS) for a in ("base", "anchors") for r in R.RUNS for k in ("d1", "d5")}
+ratio = {k: {r: med["anchors", r, k] / max(1, med["base", r, k]) for r in R.RUNS} for k in ("d1", "d5")}
+var = {r: st.variance(math.log(max(1, D["base", s, r]["d5"])) for s in SEEDS) for r in R.RUNS}
+rng = random.Random(0)
+median_sd = st.pstdev(st.median(rng.gauss(0, 1) for _ in SEEDS) for _ in range(20000))
+se = math.sqrt(st.mean(var.values())) * median_sd * math.sqrt(2)  # seed spread pooled over the 20 runs
+
 print("CHECKS BEFORE JUDGING")
 same = all((R.OUT / "uno/next" / f"{r}.0.tsv").read_bytes() == (R.OUT / "uno/base" / f"{r}.0.tsv").read_bytes() for r in R.SHUFFLED)
 print(f"1 no flag, byte-identical to next on {len(R.SHUFFLED)} runs: {'pass' if same else 'FAIL'}")
 shuffled_ok = True
 for r in R.SHUFFLED:
     b, x = (st.median(score(a, s, r)["d5"] for s in SEEDS) for a in ("base", "shuffled"))
-    shuffled_ok &= x <= b
-    print(f"2 shuffled anchors {short[r]}: 5% depth {b:.0f} > {x:.0f}")
+    z = math.log(max(1, x) / max(1, b)) / se
+    shuffled_ok &= z <= 3
+    print(f"2 shuffled anchors {short[r]}: 5% depth {b:.0f} > {x:.0f} ({z:+.1f} SE, limit +3)")
 print("  ", "pass" if shuffled_ok else "FAIL")
 bad = total = 0
 pep = {"YEAST": 0, "rest": 0}
@@ -90,12 +98,6 @@ share = bad / total
 print(f"3 yeast anchors: {bad} of {total} = {share:.2%}; estimated wrong {share * (1 + SCALE):.2%}: "
       f"{'pass' if share <= 0.01 else 'FAIL'} (limit 1% yeast)")
 
-med = {(a, r, k): st.median(D[a, s, r][k] for s in SEEDS) for a in ("base", "anchors") for r in R.RUNS for k in ("d1", "d5")}
-ratio = {k: {r: med["anchors", r, k] / max(1, med["base", r, k]) for r in R.RUNS} for k in ("d1", "d5")}
-var = {r: st.variance(math.log(max(1, D["base", s, r]["d5"])) for s in SEEDS) for r in R.RUNS}
-rng = random.Random(0)
-median_sd = st.pstdev(st.median(rng.gauss(0, 1) for _ in SEEDS) for _ in range(20000))
-se = math.sqrt(st.mean(var.values())) * median_sd * math.sqrt(2)  # seed spread pooled over the 20 runs
 boot = sorted(st.median(ratio["d5"][r] for r in rng.choices(R.RUNS, k=len(R.RUNS))) for _ in range(10000))
 
 
@@ -109,12 +111,28 @@ for r in R.RUNS:
     print(f"{short[r]} | {med['base', r, 'd1']:.0f} > {med['anchors', r, 'd1']:.0f} ({ratio['d1'][r]:.3f}) | "
           f"{med['base', r, 'd5']:.0f} > {med['anchors', r, 'd5']:.0f} ({ratio['d5'][r]:.3f}) | {own('base', [r])} > {own('anchors', [r])}")
 e0, e1 = estimate(*own("base")), estimate(*own("anchors"))
+
+
+def mark_b(draws=10000):
+    """Error ratio anchors/base on own 1% lists, runs resampled in pairs, seeds kept together."""
+    t = [(*own("base", [r]), *own("anchors", [r])) for r in R.RUNS]
+
+    def ratio_of(rows):
+        p0, a0, p1, a1 = map(sum, zip(*rows))
+        base, new = estimate(p0, a0), estimate(p1, a1)
+        return new / base if base else (math.inf if new else 1.0)
+    v = sorted(ratio_of(rng.choices(t, k=len(t))) for _ in range(draws))
+    rr, lo, hi = ratio_of(t), v[int(draws * 0.025)], v[int(draws * 0.975) - 1]
+    return rr, lo, hi, "FAIL" if rr > 1.10 and lo > 1 else "SHOWN" if hi <= 1.50 else "NOT SHOWN"
+
+
 lost = [short[r] for r in R.RUNS if ratio["d5"][r] < 0.95 and math.log(max(ratio["d5"][r], 1e-9)) < -3 * se]
 m1, m5 = st.median(ratio["d1"].values()), st.median(ratio["d5"].values())
 a_ok = m1 > 1 and m5 > 1 and boot[250] > 1
 print("\nJUDGED")
 print(f"a median ratio at 1% x{m1:.3f}, at 5% x{m5:.3f} ({boot[250]:.3f}-{boot[9749]:.3f}): {'pass' if a_ok else 'FAIL'}")
-print(f"b estimated error of own 1% lists {e0:.2%} > {e1:.2%}, limit {1.1 * e0:.2%}: {'pass' if e1 <= 1.1 * e0 else 'FAIL'}")
+br, blo, bhi, b_mark = mark_b()
+print(f"b estimated error of own 1% lists {e0:.2%} > {e1:.2%}, ratio {br:.2f} ({blo:.2f}-{bhi:.2f}): {b_mark}")
 print(f"c runs losing more than 5% and 3 SE (SE {se:.3f}): {', '.join(lost) or 'none'}: {'pass' if not lost else 'FAIL'}")
 
 print("\nREPORTED")
@@ -141,5 +159,11 @@ for arm, seeds in (("base", SEEDS), ("anchors", SEEDS), ("block", (0,))):
           f"not in the MS/MS 1% list: median {st.median(sum(q) for q in new):.0f}, estimated error {estimate(p, a):.1%}; "
           f"RT sigma {st.median(sig) if sig else float('nan'):.2f}, median residual {st.median(res) if res else float('nan'):.2f} min; wall {st.median(wall):.0f} s")
 print("MS/MS 1% proteins per run, median:", round(st.median(len(msms_proteins(r)) for r in R.RUNS)))
-ok = a_ok and e1 <= 1.1 * e0 and not lost
-print("\nVERDICT:", "NOT JUDGED, a check failed" if not (same and shuffled_ok and share <= 0.01) else "PASS" if ok else "FAIL")
+checks = same and shuffled_ok and share <= 0.01
+if not checks:
+    verdict = "NOT JUDGED, a check failed"
+elif a_ok and not lost and b_mark != "FAIL":
+    verdict = "PASS (opt-in, unconfirmed: IonStar is development data)" if b_mark == "SHOWN" else "INCONCLUSIVE, no merge"
+else:
+    verdict = "FAIL"
+print("\nVERDICT:", verdict)

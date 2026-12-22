@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PSM-anchor benchmark on IonStar single runs: MS/MS searches, anchor tables, uno arms.
 
-  run.py submit                    freeze the inputs and queue everything through ajs
+  run.py freeze                    record the hashes of binaries, settings and inputs
+  run.py submit                    check those hashes, then queue everything through ajs
   run.py msms RUN ..               Sage on each run alone, then its anchor tables
   run.py uno ARM:SEED:RUN ..       uno searches (arms: base anchors block shuffled next)
 
@@ -78,10 +79,21 @@ def uno(arm, seed, run):
     Path(f"{out}.part").rename(out)
 
 
+def hashes():
+    judge = Path(__file__).with_name("judge.py")
+    return {str(p): sha(p) for p in (BINARY["base"], BINARY["next"], SAGE, SETTINGS, judge, FASTA, RT, CONFIG)}
+
+
+def freeze():
+    if (OUT / "frozen.json").exists():
+        sys.exit("already frozen")
+    (OUT / "frozen.json").write_text(json.dumps(hashes(), indent=1) + "\n")
+
+
 def submit():
     assert len(RUNS) == 20 and all((MZML / f"{r}.gz").exists() for r in RUNS)
-    frozen = [BINARY["base"], BINARY["next"], SAGE, SETTINGS, FASTA, RT, CONFIG]
-    (OUT / "frozen.json").write_text(json.dumps({str(p): sha(p) for p in frozen}, indent=1) + "\n")
+    if json.loads((OUT / "frozen.json").read_text()) != hashes():
+        sys.exit("a frozen file changed")
 
     def ajs(title, cpu, mem, est, args, after=()):
         cmd = ["ajs", "submit", "--json", "-c", str(cpu), "-m", mem, "-t", "30m", "-p", "uno", "--meta", f"est={est}",
@@ -101,7 +113,7 @@ def submit():
 
 if __name__ == "__main__":
     stage, *args = sys.argv[1:]
-    if stage == "submit":
-        submit()
+    if stage in ("freeze", "submit"):
+        {"freeze": freeze, "submit": submit}[stage]()
     for a in args:
         msms(a) if stage == "msms" else uno(*a.split(":"))
