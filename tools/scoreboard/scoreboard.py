@@ -11,23 +11,30 @@ resubmitting resumes. Outputs are ARM.DATASET.SEED.{tsv,log,time}.
 
 Inputs live in $UNO_SCOREBOARD_DIR/inputs.json (default experiments/scoreboard, untracked):
   {"fasta": .., "rt_model": .., "config": .., "n_human": .., "n_yeast": ..,
-   "files": [{"dataset": .., "group": .., "biosaur2": <features.tsv>, "raw": <mzML>}, ..]}
+   "files": [{"dataset": .., "group": .., "load": .., "biosaur2": <features.tsv>, "raw": <mzML>}, ..]}
 
 Depth is the largest number of human proteins at an entrapment ratio (yeast scaled by
 database size, over human) at or below the threshold, entrapment first within score ties.
 It compares variants; it is not an FDR estimate.
 
-Accept rule (fixed 2026-12-22, before any result). The unit is one file in one arm,
+Accept rule v2 (fixed 2026-12-22, before any result). The unit is one file in one arm,
 summarised by its median over seeds. Accept only if all hold:
-  1. median ratio to baseline > 1 for depth at 1%, and at 5%;
-  2. no unit has a ratio below 0.95 at 5%;
-  3. pooled yeast/human on uno's own q <= 1% lists is no higher than baseline.
+  1. gain: median ratio to baseline > 1 for depth at 1% and at 5%, and at 5% the lower
+     end of a 95% bootstrap interval > 1, resampling acquisition files, not arms or seeds;
+  2. loss: no unit loses more than 5% at 5% depth AND more than 3 standard errors, using
+     the baseline's seed SD of log depth pooled over files of the same "load";
+  3. false hits: pooled yeast/human on uno's own q <= 1% lists no higher than baseline.
+     If only this fails the verdict is REFER, with an interval, not REJECT.
+Clause 2 cannot see losses under about 8% (HeLa) to 20% (1 ng), or almost any at 200 pg,
+so each load is also reported on its own line. Confirm a final choice on unused seeds.
 """
 import argparse
 import csv
 import hashlib
 import json
+import math
 import os
+import random
 import shutil
 import statistics as st
 import subprocess
@@ -156,19 +163,53 @@ def load(name, inp):
     return out
 
 
-def verdict(new, base, seeds_new, seeds_base, units):
-    """Accept-rule quantities for {unit: median} built from the given seeds."""
+def median_sd(n):
+    """SD of the median of n standard normal draws."""
+    rng = random.Random(0)
+    return st.pstdev(st.median(rng.gauss(0, 1) for _ in range(n)) for _ in range(20000))
+
+
+def seed_sd(base, load_of):
+    """Baseline seed SD of log depth at 5%, pooled within load."""
+    logs, var = {}, {}
+    for (arm, d, _), v in base.items():
+        logs.setdefault((arm, d), []).append(math.log(max(1, v["d5"])))
+    for (_, d), x in logs.items():
+        if len(x) > 1:
+            var.setdefault(load_of[d], []).append(st.variance(x))
+    return {g: math.sqrt(st.mean(v)) for g, v in var.items()}
+
+
+def verdict(new, base, seeds_new, seeds_base, units, se, boots=10000):
+    """Rule v2. `se` maps dataset to the standard error of a unit's log ratio at 5%."""
     med = lambda D, u, k, ss: st.median(D[(*u, s)][k] for s in ss)  # noqa: E731
     ratio = {k: {u: med(new, u, k, seeds_new) / max(1, med(base, u, k, seeds_base)) for u in units}
              for k in ("d1", "d5")}
-    pool = lambda D, ss: (sum(D[(*u, s)]["h"] for u in units for s in ss),  # noqa: E731
-                          sum(D[(*u, s)]["y"] for u in units for s in ss))
-    (hn, yn), (hb, yb) = pool(new, seeds_new), pool(base, seeds_base)
+    files, by_file, own = sorted({d for _, d in units}), {}, {}
+    for d in files:
+        us = [u for u in units if u[1] == d]
+        by_file[d] = [ratio["d5"][u] for u in us]
+        own[d] = [sum(D[(*u, s)][k] for u in us for s in ss)
+                  for D, ss in ((base, seeds_base), (new, seeds_new)) for k in ("h", "y")]
+    pooled = lambda ds: [sum(own[d][i] for d in ds) for i in range(4)]  # noqa: E731
+    fold = lambda c: (c[3] / max(1, c[2])) / max(c[1] / max(1, c[0]), 1e-9)  # noqa: E731
+    rng, gain, false = random.Random(0), [], []
+    for _ in range(boots):
+        ds = rng.choices(files, k=len(files))
+        gain.append(st.median(r for d in ds for r in by_file[d]))
+        false.append(fold(pooled(ds)))
+    ci = lambda x: (sorted(x)[int(0.025 * len(x))], sorted(x)[int(0.975 * len(x))])  # noqa: E731
+    gain_ci, false_ci, counts = ci(gain), ci(false), pooled(files)
+    lost = [u for u, r in ratio["d5"].items() if r < 0.95 and math.log(max(r, 1e-9)) < -3 * se[u[1]]]
     checks = {"median ratio at 1% > 1": st.median(ratio["d1"].values()) > 1,
               "median ratio at 5% > 1": st.median(ratio["d5"].values()) > 1,
-              "no unit below 0.95 at 5%": min(ratio["d5"].values()) >= 0.95,
-              "own-1% yeast/human no higher": yn / max(1, hn) <= yb / max(1, hb)}
-    return ratio, (hb, yb, hn, yn), checks
+              "5% interval lower end > 1": gain_ci[0] > 1,
+              "no unit loses >5% and >3 SE at 5%": not lost,
+              "own-1% yeast/human no higher": fold(counts) <= 1}
+    failed = [c for c, ok in checks.items() if not ok]
+    call = "ACCEPT" if not failed else "REFER" if failed == ["own-1% yeast/human no higher"] else "REJECT"
+    return dict(ratio=ratio, counts=counts, gain_ci=gain_ci, false=fold(counts), false_ci=false_ci,
+                lost=lost, checks=checks, call=call)
 
 
 def report(a):
@@ -200,53 +241,61 @@ def report(a):
         c += [f"{sum(v(base, k))}>{sum(v(new, k))}" for k in ("h", "y")]
         c.append(">".join(str(max(v(D, "d5")) - min(v(D, "d5"))) for D in (base, new)))
         print(*c, sep="\t")
+    load_of = {f["dataset"]: f["load"] for f in inp["files"]}
+    sd, k_med = seed_sd(base, load_of), median_sd(len(seeds))
+    se = {d: sd[g] * k_med * math.sqrt(2) for d, g in load_of.items() if g in sd}
     sets = {f"{arm}/{g}": [u for u in units if u[0] == arm and group[u[1]] == g]
             for arm in ARMS for g in dict.fromkeys(group.values())}
+    sets |= {f"load {g}": [u for u in units if load_of[u[1]] == g] for g in dict.fromkeys(load_of.values())}
     sets["ALL"] = units
     for name, us in sets.items():
         if not us:
             continue
-        ratio, (hb, yb, hn, yn), checks = verdict(new, base, seeds, seeds, us)
+        v = verdict(new, base, seeds, seeds, us, se)
+        hb, yb, hn, yn = v["counts"]
         line = [f"{name} ({len(us)} units)"]
         for k, t in (("d1", "1%"), ("d5", "5%")):
-            r = list(ratio[k].values())
+            r = list(v["ratio"][k].values())
             line.append(f"{t} x{st.median(r):.3f}, up {sum(x > 1 for x in r)} down {sum(x < 1 for x in r)}, min {min(r):.3f}")
-        line.append(f"own-1% human {hb}>{hn} yeast {yb}>{yn} ratio {yb / max(1, hb):.5f}>{yn / max(1, hn):.5f}")
+        line.append("5% interval {:.3f}-{:.3f}".format(*v["gain_ci"]))
+        line.append(f"own-1% human {hb}>{hn} yeast {yb}>{yn}, yeast/human x{v['false']:.3f} "
+                    "({:.3f}-{:.3f})".format(*v["false_ci"]))
         for k, t in (("cpu", "user CPU"), ("mem", "peak mem")):
             r = [new[(*u, s)][k] / base[(*u, s)][k] for u in us for s in seeds
                  if new[(*u, s)][k] and base[(*u, s)][k]]
             if r:
                 line.append(f"{t} x{st.median(r):.2f}")
         print(" | ".join(line))
-    for c, ok in checks.items():
+    for c, ok in v["checks"].items():
         print("pass" if ok else "FAIL", c)
-    print("ACCEPT" if all(checks.values()) else "REJECT",
-          "" if len(units) == 2 * len(group) else f"(partial: {len(units)} of {2 * len(group)} units)")
+    if v["lost"]:
+        print("lost:", *(f"{a}/{d}" for a, d in v["lost"]))
+    print(v["call"], "" if len(units) == 2 * len(group) else f"(partial: {len(units)} of {2 * len(group)} units)")
 
 
 def null(a):
-    """How often would the rule reject or accept a variant identical to the baseline?
+    """How often does the rule accept the baseline against itself?
 
-    Splits the baseline's own seeds into disjoint triples, on units with >= 6 seeds."""
-    from itertools import combinations
-    base = load(a.baseline, inputs())
+    Random disjoint seed triples, on units with at least 6 seeds."""
+    inp = inputs()
+    base = load(a.baseline, inp)
+    load_of = {f["dataset"]: f["load"] for f in inp["files"]}
     by = {}
     for arm, d, s in base:
         by.setdefault((arm, d), set()).add(s)
     units = [u for u, s in by.items() if len(s) >= 6]
     seeds = sorted(set.intersection(*(by[u] for u in units)))
-    splits = [(x, y) for x in combinations(seeds, 3) for y in combinations(seeds, 3) if not set(x) & set(y)]
-    tally, drops = {}, 0
-    for x, y in splits:
-        ratio, _, checks = verdict(base, base, x, y, units)
-        checks["ALL FOUR"] = all(checks.values())
-        for c, ok in checks.items():
+    sd, k_med = seed_sd(base, load_of), median_sd(3)
+    se = {d: sd[g] * k_med * math.sqrt(2) for d, g in load_of.items() if g in sd}
+    rng, tally, n = random.Random(1), {}, 400
+    for _ in range(n):
+        x = rng.sample(seeds, 6)
+        v = verdict(base, base, x[:3], x[3:], units, se, boots=400)
+        for c, ok in [*v["checks"].items(), (v["call"], True)]:
             tally[c] = tally.get(c, 0) + ok
-        drops += sum(r < 0.95 for r in ratio["d5"].values())
-    print(f"{len(units)} units, {len(splits)} disjoint seed-triple splits of the baseline against itself")
-    for c, n in tally.items():
-        print(f"passes {n / len(splits):.1%}  {c}")
-    print(f"chance one unit falls below 0.95 at 5%: {drops / len(splits) / len(units):.1%}")
+    print(f"{len(units)} units, {n} random disjoint seed-triple splits of the baseline against itself")
+    for c, m in tally.items():
+        print(f"{m / n:.1%}  {c}")
 
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
