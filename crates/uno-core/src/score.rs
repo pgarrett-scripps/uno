@@ -3295,22 +3295,27 @@ fn robust_sigma(vals: impl Iterator<Item = f64>) -> f64 {
 
 /// EXPERIMENT ONLY: an RT-sigma floor (minutes) overridable from the environment.
 /// `VAR=0.05` sets it in minutes; `VAR=span:0.02` sets it to that fraction of the
-/// run's RT span. Unset returns `default` untouched. Malformed values panic, so a
+/// run's RT span; `VAR=cap:0.03` does the same but never above `default`. Unset returns `default` untouched. Malformed values panic, so a
 /// mistyped arm cannot silently run as the baseline.
 fn rt_floor_override(var: &str, default: f64, features: &[crate::input::Feature]) -> f64 {
     let Ok(raw) = std::env::var(var) else {
         return default;
     };
-    let floor = parse_rt_floor(&raw, || rt_span(features.iter().map(|f| f.rt)))
-        .unwrap_or_else(|| panic!("{var}={raw}: expected minutes > 0 or span:<fraction>"));
+    let floor = parse_rt_floor(&raw, default, || rt_span(features.iter().map(|f| f.rt)))
+        .unwrap_or_else(|| {
+            panic!("{var}={raw}: expected minutes > 0, span:<fraction> or cap:<fraction>")
+        });
     log::info!("{var}={raw}: RT-sigma floor {floor:.4} min (default {default})");
     floor
 }
 
-fn parse_rt_floor(raw: &str, span: impl FnOnce() -> f64) -> Option<f64> {
-    let floor = match raw.strip_prefix("span:") {
-        Some(frac) => frac.parse::<f64>().ok()? * span(),
-        None => raw.parse::<f64>().ok()?,
+fn parse_rt_floor(raw: &str, default: f64, span: impl FnOnce() -> f64) -> Option<f64> {
+    let floor = if let Some(frac) = raw.strip_prefix("span:") {
+        frac.parse::<f64>().ok()? * span()
+    } else if let Some(frac) = raw.strip_prefix("cap:") {
+        default.min(frac.parse::<f64>().ok()? * span())
+    } else {
+        raw.parse::<f64>().ok()?
     };
     (floor.is_finite() && floor > 0.0).then_some(floor)
 }
@@ -3982,10 +3987,16 @@ mod determinism_tests {
 
     #[test]
     fn rt_floor_parses_minutes_and_span_and_rejects_junk() {
-        assert_eq!(parse_rt_floor("0.05", || 10.0), Some(0.05));
-        assert_eq!(parse_rt_floor("span:0.02", || 10.0), Some(0.2));
-        for bad in ["", "abc", "0", "-1", "NaN", "span:", "span:0"] {
-            assert_eq!(parse_rt_floor(bad, || 10.0), None, "{bad}");
+        assert_eq!(parse_rt_floor("0.05", 0.3, || 10.0), Some(0.05));
+        assert_eq!(parse_rt_floor("span:0.02", 0.3, || 10.0), Some(0.2));
+        // From 10 min up the cap returns the default itself, so nothing changes.
+        assert_eq!(parse_rt_floor("cap:0.03", 0.3, || 10.7), Some(0.3));
+        assert_eq!(parse_rt_floor("cap:0.05", 0.5, || 10.7), Some(0.5));
+        assert_eq!(parse_rt_floor("cap:0.03", 0.3, || 5.0), Some(0.15));
+        for bad in [
+            "", "abc", "0", "-1", "NaN", "span:", "span:0", "cap:", "cap:0",
+        ] {
+            assert_eq!(parse_rt_floor(bad, 0.3, || 10.0), None, "{bad}");
         }
         assert_eq!(rt_span((0..=100).map(f64::from)), 98.0);
     }
