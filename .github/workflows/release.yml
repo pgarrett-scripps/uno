@@ -90,15 +90,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.97.1
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked -p uno-ms --bin uno
-      # The binary's rpath points at the build tree, so ship the LightGBM
-      # library next to it and add $ORIGIN to its search path.
       - name: Package
         run: |
           stage="uno-linux-x86_64"
           mkdir -p "$stage" dist
-          cp target/release/uno crates/uno-lightgbm-sys/vendor/lib_lightgbm.so README.md LICENSE CITATION.cff "$stage"/
-          sudo apt-get install -y patchelf
-          patchelf --set-rpath '$ORIGIN' "$stage/uno"
+          cp target/release/uno README.md LICENSE CITATION.cff "$stage"/
           "$stage/uno" --version
           tar czf "dist/$stage.tar.gz" "$stage"
       - uses: actions/upload-artifact@v4

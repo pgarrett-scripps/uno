@@ -150,7 +150,8 @@ defaults with comments. The keys that matter most:
 - `matching.ppm_tolerance = 10.0` and `matching.isotope_offsets = [-1, 0, 1]`.
 - `scoring.top_k = 50`: candidate peptides kept per feature before scoring.
 - `scoring.ml_rescore = true`: the gradient-boosted-tree rescorer
-  (pure-Rust sequoia-boost by default; `UNO_ML_LIGHTGBM=1` selects LightGBM).
+  (pure-Rust sequoia-boost; a Linux build with `--features lightgbm` can use
+  LightGBM instead by setting `UNO_ML_LIGHTGBM=1`).
 - `scoring.seed`, `digest.decoy_seed` and the per-stage `rt_seed`, `cv_seed`,
   `classifier_seed` overrides; `--seed` sets the first two together.
 - A `[koth]` table overrides the bundled feature-finder profile for `--raw`.

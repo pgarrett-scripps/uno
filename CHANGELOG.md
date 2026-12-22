@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- LightGBM is now an optional cargo feature, `lightgbm`, off by default. The
+  default build links no prebuilt library and gives unchanged results. Setting
+  `UNO_ML_LIGHTGBM` in a build without the feature is an error, where it would
+  otherwise be ignored.
 - Every search now writes a run manifest beside its first output file
   (`proteins.tsv` -> `proteins.tsv.manifest.json`; `run.manifest.json` in a
   `--matrix-batch-out` directory). It records the uno version, command line,
