@@ -592,9 +592,27 @@ fn mass_anchor_calibration(
     // ALL mono PFMs per peptide (every feature it matches), for the single-pass
     // any-feature RT stage: a peptide is "seen" if ANY of its features is consistent
     // in both mass and RT (recovers low-isotope real peptides -> the RT multiplier).
+    // EXPERIMENT ONLY (exp/iso-evidence): with UNO_ISO_EVIDENCE=1 a match at a
+    // non-zero isotope offset counts as evidence, for targets and decoys alike. The
+    // stored mass error is already offset-corrected. The mass-anchor bootstrap
+    // (`best`) and the broad RT anchors stay monoisotopic, so only scoring changes.
+    let offset_evidence = std::env::var("UNO_ISO_EVIDENCE").is_ok_and(|v| v == "1");
+    if offset_evidence {
+        let n = |decoy: bool| {
+            reduced
+                .iter()
+                .filter(|&&i| pfms[i].isotope_offset != 0 && pfms[i].decoy == decoy)
+                .count()
+        };
+        log::info!(
+            "UNO_ISO_EVIDENCE=1: {} target and {} decoy offset matches admitted as evidence",
+            n(false),
+            n(true)
+        );
+    }
     let mut pep_pfms: HashMap<usize, Vec<(f64, usize)>> = HashMap::new();
     for (pos, &i) in reduced.iter().enumerate() {
-        if pfms[i].isotope_offset != 0 {
+        if pfms[i].isotope_offset != 0 && !offset_evidence {
             continue;
         }
         pep_pfms
