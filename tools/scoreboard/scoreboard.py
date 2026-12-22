@@ -192,7 +192,10 @@ def verdict(new, base, seeds_new, seeds_base, units, se, boots=10000):
         own[d] = [sum(D[(*u, s)][k] for u in us for s in ss)
                   for D, ss in ((base, seeds_base), (new, seeds_new)) for k in ("h", "y")]
     pooled = lambda ds: [sum(own[d][i] for d in ds) for i in range(4)]  # noqa: E731
-    fold = lambda c: (c[3] / max(1, c[2])) / max(c[1] / max(1, c[0]), 1e-9)  # noqa: E731
+    def fold(c):
+        new_rate, base_rate = c[3] / max(1, c[2]), c[1] / max(1, c[0])
+        return new_rate / base_rate if base_rate else math.inf if new_rate else 1.0
+
     rng, gain, false = random.Random(0), [], []
     for _ in range(boots):
         ds = rng.choices(files, k=len(files))
