@@ -164,8 +164,9 @@ mod tests {
 
     #[test]
     fn mode_is_the_densest_half_not_the_middle() {
-        let v = vec![5.0, 0.0, 0.1, 0.2, 0.15, 9.0, 7.0, 6.0, 8.0];
-        assert!((half_sample_mode(v).unwrap() - 0.15).abs() < 1e-9);
+        // Halves: [0, 0.1, 0.15, 0.17], then [0.15, 0.17].
+        let v = vec![5.0, 0.0, 0.1, 0.17, 0.15, 9.0, 7.0];
+        assert!((half_sample_mode(v).unwrap() - 0.16).abs() < 1e-9);
         assert_eq!(half_sample_mode(vec![]), None);
     }
 
