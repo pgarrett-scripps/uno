@@ -6,7 +6,7 @@
   scoreboard.py null [--baseline base]
 
 `submit` freezes the binary and config under $UNO_SCOREBOARD_DIR/runs/NAME, then queues
-one ajs job per arm, seed and block of six files. Finished searches are skipped, so
+one ajs job per arm, seed and block of three files. Finished searches are skipped, so
 resubmitting resumes. Outputs are ARM.DATASET.SEED.{tsv,log,time}.
 
 Inputs live in $UNO_SCOREBOARD_DIR/inputs.json (default experiments/scoreboard, untracked):
@@ -44,7 +44,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 WORK = Path(os.environ.get("UNO_SCOREBOARD_DIR", REPO / "experiments/scoreboard"))
 RUNS = WORK / "runs"
-ARMS, BLOCK = ("biosaur2", "raw"), 6
+ARMS, BLOCK = ("biosaur2", "raw"), 3
 
 
 def inputs():
@@ -77,7 +77,7 @@ def submit(a):
                 if all((run / f"{arm}.{d}.{seed}.tsv").exists() for d in block):
                     continue
                 cmd = ["ajs", "submit", "--json", "-c", "8", "-m", "4G", "-t", "30m", "-p", "uno",
-                       "--meta", "est=9m", "-T", f"uno {a.name} {arm} s{seed} b{i // BLOCK}",
+                       "--meta", "est=5m", "-T", f"uno {a.name} {arm} s{seed} b{i // BLOCK}",
                        "-d", a.why or f"uno scoreboard, variant {a.name}"]
                 for j in a.after_ok:
                     cmd += ["--after-ok", str(j)]
