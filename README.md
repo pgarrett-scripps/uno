@@ -117,6 +117,11 @@ groups use peptides reported by more than half of the passes; a protein with non
 the peptides of the pass that scored it highest. Only the protein list has been
 validated with several passes, not the quantification outputs.
 
+At 200 pg load the entrapment estimate of the error rate on the 1% protein list rose
+with three passes: from 0.6% to 0.8% on biosaur2 features and from 1.1% to 1.6% on raw
+input, on only a few entrapment proteins per search. Error control with several passes
+is unproven at that load.
+
 Each search also writes `<first output>.manifest.json`: the uno version, seeds, the
 settings the search used, any `UNO_*` environment variables, and a SHA-256 of every
 input file.
