@@ -362,6 +362,9 @@ fn main() -> Result<()> {
         None => Config::default(),
     };
     config.apply_cli_seed(cli.seed);
+    for name in manifest::unread_env(&current_uno_env()) {
+        log::warn!("environment variable {name} is set but uno does not read it");
+    }
     if let Some(path) = &cli.out_peptide_scores {
         config.scoring.diagnostic_peptides_path = Some(path.to_string_lossy().into_owned());
     }
@@ -484,6 +487,13 @@ fn main() -> Result<()> {
     }
 }
 
+fn current_uno_env() -> std::collections::BTreeMap<String, String> {
+    manifest::uno_env(
+        std::env::vars_os()
+            .filter_map(|(k, v)| Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))),
+    )
+}
+
 /// Record version, seeds, settings and hashed inputs beside `output`. `config` is
 /// the one the search used: command-line seed and Bruker defaults already applied.
 fn write_manifest(
@@ -528,11 +538,7 @@ fn write_manifest(
                 else if cli.rt_model.is_some() { "custom model" } else { "bundled" },
             "im_source": if cli.no_im { "disabled" }
                 else if cli.im_model.is_some() { "custom model" } else { "bundled" },
-            "uno_environment": manifest::uno_env(
-                std::env::vars_os().filter_map(|(k, v)| {
-                    Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))
-                })
-            ),
+            "uno_environment": current_uno_env(),
             "inputs": inputs,
         }),
     )

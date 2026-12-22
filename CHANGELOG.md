@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Remove 40 undocumented `UNO_*` environment variables that switched on
+  experiments rejected during development, and the code only they reached. The
+  default search is unchanged. uno now warns when a `UNO_*` variable it does not
+  read is set. Still read: `UNO_RT_CACHE`, `UNO_RT_CACHE_DIR`, `UNO_IM_CACHE`,
+  `UNO_IM_CACHE_DIR` and `UNO_ML_LIGHTGBM`.
 - Every search now writes a run manifest beside its first output file
   (`proteins.tsv` -> `proteins.tsv.manifest.json`; `run.manifest.json` in a
   `--matrix-batch-out` directory). It records the uno version, command line,

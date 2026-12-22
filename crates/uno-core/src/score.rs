@@ -98,8 +98,7 @@ pub struct ScoreConfig {
     pub rt_seed: Option<u64>,
     /// Override only cross-validation fold assignment. None uses `seed`.
     pub cv_seed: Option<u64>,
-    /// Override classifier row/column sampling and LightGBM hyperparameter
-    /// search. Applies to both Sequoia and LightGBM. None uses `seed`.
+    /// Override classifier row/column sampling. Applies to both Sequoia and LightGBM. None uses `seed`.
     pub classifier_seed: Option<u64>,
     /// Mass tolerance (ppm) the mass-anchor bootstrap starts at, and the ceiling it
     /// tightens toward as it recalibrates the per-run mass shift + sigma. Default 10
@@ -296,79 +295,6 @@ fn median(v: &mut [f64]) -> f64 {
     }
 }
 
-/// Per-peptide posterior P(correct | dev) from the target vs decoy `dev`
-/// distributions, for the continuous (sweep-free) protein scorer. Decoys are the
-/// null; at a given `dev` the fraction of targets in excess of decoys is the correct
-/// fraction: w = clamp(1 - scale * n_decoy / n_target, 0, 1), estimated in
-/// equal-count `dev` bins, then made non-increasing in `dev` by pool-adjacent-
-/// violators (larger deviation can only be *less* likely correct). `scale` corrects
-/// for an unequal target:decoy DB size (~1.0 for uno's 1:1 decoys).
-fn dev_posteriors(
-    pep_dev: &std::collections::HashMap<usize, (bool, f64, usize)>,
-    scale: f64,
-) -> rustc_hash::FxHashMap<usize, f64> {
-    let mut items: Vec<(f64, bool, usize)> = pep_dev
-        .iter()
-        .map(|(&pi, &(dc, dev, _))| (dev, dc, pi))
-        .collect();
-    items.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-    let n = items.len();
-    if n == 0 {
-        return rustc_hash::FxHashMap::default();
-    }
-    let nbins = 256.min(n);
-    let mut bin_w = vec![0.0f64; nbins];
-    let mut bin_start = vec![0usize; nbins];
-    for b in 0..nbins {
-        let lo = b * n / nbins;
-        let hi = (((b + 1) * n / nbins).max(lo + 1)).min(n);
-        bin_start[b] = lo;
-        let (mut tgt, mut dec) = (0.0f64, 0.0f64);
-        for it in &items[lo..hi] {
-            if it.1 {
-                dec += 1.0;
-            } else {
-                tgt += 1.0;
-            }
-        }
-        bin_w[b] = if tgt > 0.0 {
-            (1.0 - scale * dec / tgt).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-    }
-    // Isotonic (non-increasing) via pool-adjacent-violators: merge a bin into its
-    // predecessor whenever the predecessor is SMALLER (an increase = a violation).
-    let mut vals: Vec<f64> = Vec::new();
-    let mut cnt: Vec<usize> = Vec::new();
-    for &w in &bin_w {
-        vals.push(w);
-        cnt.push(1);
-        while vals.len() > 1 && vals[vals.len() - 2] < vals[vals.len() - 1] {
-            let (v2, c2) = (vals.pop().unwrap(), cnt.pop().unwrap());
-            let (v1, c1) = (vals.pop().unwrap(), cnt.pop().unwrap());
-            vals.push((v1 * c1 as f64 + v2 * c2 as f64) / (c1 + c2) as f64);
-            cnt.push(c1 + c2);
-        }
-    }
-    let mut mono: Vec<f64> = Vec::with_capacity(nbins);
-    for (v, c) in vals.iter().zip(&cnt) {
-        for _ in 0..*c {
-            mono.push(*v);
-        }
-    }
-    let mut out: rustc_hash::FxHashMap<usize, f64> = rustc_hash::FxHashMap::default();
-    for b in 0..nbins {
-        let lo = bin_start[b];
-        let hi = if b + 1 < nbins { bin_start[b + 1] } else { n };
-        let w = mono.get(b).copied().unwrap_or(0.0);
-        for it in &items[lo..hi] {
-            out.insert(it.2, w);
-        }
-    }
-    out
-}
-
 /// Final scoring output and the peptide evidence from the same calibration
 /// candidate. Keep these owned together until candidate selection is complete.
 struct FinalizedCandidate {
@@ -422,17 +348,12 @@ fn select_deviation_cut<'a>(
 
 fn select_finalized_candidate(
     candidates: Vec<FinalizedCandidate>,
-    count_only: bool,
     protect_discoveries: bool,
 ) -> (usize, FinalizedCandidate) {
     let mut best: Option<(usize, FinalizedCandidate)> = None;
     let mut best_rank = (false, f64::NEG_INFINITY);
     for (i, candidate) in candidates.into_iter().enumerate() {
-        let score = if count_only {
-            candidate.n_confident as f64
-        } else {
-            soft_depth(&candidate.proteins)
-        };
+        let score = soft_depth(&candidate.proteins);
         // Evidence retained for training must not displace actual discoveries.
         // Before zero-discovery cuts retained their lists, their soft depth was
         // zero, so a positive-discovery candidate already always outranked them.
@@ -1010,40 +931,24 @@ fn mass_anchor_calibration(
     // trustworthy and the deviation search under-gates. 0.0 = no floor.
     let rt_sig_floor: std::cell::Cell<f64> = std::cell::Cell::new(broad_floor);
     let set_rt_floor = |floor: f64| rt_sig_floor.set(floor.max(broad_floor));
-    // Multiplier on every RT-sigma estimate (UNO_SMOOTH candidate runs). 1.0 = off.
+    // Multiplier on every RT-sigma estimate, set per calibration candidate. 1.0 = off.
     let rt_sig_mult: std::cell::Cell<f64> = std::cell::Cell::new(1.0);
-    // UNO_SMOOTH: choose between calibration candidates / stages / ML by a soft
-    // depth (sum over targets of clamp(1 - q/0.05, 0, 1)) instead of the count at
-    // q<=1%, which is a step function on short lists (one decoy needs 100 targets).
-    // Calibration-candidate selection (default level 2, shipped 2026-09-04).
-    // The stage loop and the ML stage each pick winners by the count of proteins
-    // at q<=1%, which is a step function on short lists (one decoy needs 100
-    // targets above it), so at low input two near-identical runs can land at
-    // 187 and 866 proteins. Level 2 runs the unchanged pipeline at two RT sigmas
-    // (x1.0 and x1.5) and keeps the candidate whose FINAL list has the larger
-    // soft depth, sum over targets of clamp(1 - q/0.05, 0, 1). Validated on the
-    // 14-file PXD066701 input series + 6 primary files: 1 ng rep4 187 -> 768,
-    // 1 ng rep2 688 -> 925 at 1% entrapment FDR, 16 of 20 files byte-identical,
-    // wall time +50-80% (the ML stage runs twice).
-    // UNO_SMOOTH=0 restores the single-candidate path; 1 = soft objective also
-    // inside the stage loop and ML take (misaligned with entrapment depth,
-    // 10 ng rep1 1448 -> 1200, do not use); 3 = candidates chosen by the final
-    // internal q<=1% count (worse: internal FDR is a poor proxy, 100 ng rep3 -298).
-    let smooth_level: u8 = std::env::var("UNO_SMOOTH")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(2);
-    let smooth = smooth_level == 1;
-    let multi_cand = smooth_level >= 1;
+    // Calibration-candidate selection (shipped 2026-09-04). The stage loop and the ML
+    // stage pick winners by the count of proteins at q<=1%, a step function on short
+    // lists (one decoy needs 100 targets above it), so at low input two near-identical
+    // runs can land at 187 and 866 proteins. The unchanged pipeline therefore runs at
+    // two RT sigmas (x1.0 and x1.5) and the candidate whose FINAL list has the larger
+    // soft depth, sum over targets of clamp(1 - q/0.05, 0, 1), wins. Validated on the
+    // 14-file PXD066701 input series + 6 primary files: 1 ng rep4 187 -> 768, 1 ng rep2
+    // 688 -> 925 at 1% entrapment FDR, 16 of 20 files byte-identical, wall time +50-80%.
     let est_rt_sig =
         |cal: &Calibration, confident: &HashSet<String>, m_shift: f64, m_gate: f64| -> f64 {
             let mut rr: Vec<f64> = Vec::new(); // best rt_diff per peptide (uno legacy)
-            let mut all_rd: Vec<f64> = Vec::new(); // ALL confident-peptide PFM rt_diffs (ms1's noisygaus input)
-                                                   // Sorted key order, not `&pep_pfms` directly: HashMap iteration is
-                                                   // process-random, and while the resulting SET of residuals is the same
-                                                   // either way, the reducers below are float reductions whose result
-                                                   // depends on the order they see. Deterministic here, and `clipped_sigma`
-                                                   // sorts defensively as well.
+                                               // Sorted key order, not `&pep_pfms` directly: HashMap iteration is
+                                               // process-random, and while the resulting SET of residuals is the same
+                                               // either way, the reducers below are float reductions whose result
+                                               // depends on the order they see. Deterministic here, and `clipped_sigma`
+                                               // sorts defensively as well.
             let mut pep_keys: Vec<usize> = pep_pfms.keys().copied().collect();
             pep_keys.sort_unstable();
             for pi in pep_keys {
@@ -1070,7 +975,6 @@ fn mass_anchor_calibration(
                         rt_diff_at(cal, pos)
                     };
                     if let Some(rd) = rd {
-                        all_rd.push(rd);
                         if best_rd.is_none_or(|b: f64| rd.abs() < b.abs()) {
                             best_rd = Some(rd);
                         }
@@ -1080,29 +984,9 @@ fn mass_anchor_calibration(
                     rr.push(rd);
                 }
             }
-            if let Some(v) = std::env::var("UNO_RT_SIG")
-                .ok()
-                .and_then(|s| s.parse::<f64>().ok())
-            {
-                return v;
-            }
-            if std::env::var("UNO_RT_SIG_GCORE").is_ok() {
-                return gaussian_core_sigma(rr.into_iter(), 15.0).clamp(0.3, 5.0);
-            }
-            // ms1searchpy's `calibrate_RT_gaus`: fit a Gaussian+baseline (noisygaus) to the
-            // rt_diff histogram of the CONFIDENT peptides' best matches (ms1's df1[top_peps]),
-            // take the peak sigma = the REAL per-peptide RT accuracy. A proper Gaussian fit
-            // (vs `clipped_sigma`'s 3.5-clamped whole-spread or the HWHM's over-tight peak).
-            // NOTE: faithfully porting ms1's noisygaus here gives rt_sig~2.15 and 791 @1%
-            // (WORSE than clipped's 904) — ms1's tight gate is calibrated for DeepLC's ~1min
-            // RT accuracy; uno's CNN RT is ~3min so the tight gate rejects real peptides.
-            // The algorithm is faithful; uno's RT MODEL is the limiting input. Default =
-            // clipped (works best with the CNN). UNO_RT_NOISYGAUS for the faithful ms1 fit.
-            let _ = &all_rd;
-            if std::env::var("UNO_RT_NOISYGAUS").is_ok() {
-                let (_shift, s) = noisygaus_fit(&rr, 15.0, 300);
-                return s.clamp(0.3, 5.0);
-            }
+            // A Gaussian+baseline fit of the peak (ms1searchpy's `calibrate_RT_gaus`) was
+            // tried here and is worse: its tight gate suits DeepLC's ~1 min accuracy and
+            // rejects real peptides under uno's CNN. The clipped whole-spread is used.
             // A rescued bootstrap set is contaminated by construction, and clipped_sigma
             // is biased up by a flat background it cannot clip away (timsTOF Ultra 2,
             // seed 7: clipped 1.02 min on the rescued 20 proteins vs 0.50 on a healthy
@@ -1120,60 +1004,9 @@ fn mass_anchor_calibration(
                 * rt_sig_mult.get()
         };
 
-    // Per-stage MASS recalibration on the confident set (ms1searchpy's biggest p
-    // drop is mass recal: p 0.68->0.30 at stage 1, then RT/ML tighten to 0.136;
-    // uno's bootstrap tightened mass ONCE then froze it, leaving p~0.44). Each stage,
-    // refit the mass shift + Gaussian-core sigma on the CURRENT confident target
-    // peptides' best RT-consistent match, and tighten the gate to 3*sigma (NEVER
-    // widen -- monotone, so coincidental matches fall outside the shrinking window
-    // while real ones stay in). Returns (shift, sigma, gate). Gated by UNO_STAGE_MASS
-    // (default on); when off, stages reuse the frozen bootstrap mass (old behavior).
-    let recal_mass = |conf: &HashSet<String>,
-                      cal: &Calibration,
-                      cur_shift: f64,
-                      cur_sigma: f64,
-                      cur_gate: f64|
-     -> (f64, f64, f64) {
-        let mut errs: Vec<f64> = Vec::new();
-        for (&pi, pfm_list) in &pep_pfms {
-            let pep = &db.peptides[pi];
-            if pep.decoy || !pep.proteins.iter().any(|pr| conf.contains(pr.as_ref())) {
-                continue;
-            }
-            // mass error of this peptide's best RT-consistent match (min |rt_diff|
-            // within the current mass gate) -- the same match the deviation pass keys on.
-            let mut best: Option<(f64, f64)> = None; // (|rt_diff|, mass_err)
-            for &(err, pos) in pfm_list {
-                if (err - cur_shift).abs() > cur_gate {
-                    continue;
-                }
-                if let Some(rd) = rt_diff_at(cal, pos) {
-                    if best.is_none_or(|(b, _): (f64, f64)| rd.abs() < b) {
-                        best = Some((rd.abs(), err));
-                    }
-                }
-            }
-            if let Some((_, err)) = best {
-                errs.push(err);
-            }
-        }
-        if errs.len() < 50 {
-            return (cur_shift, cur_sigma, cur_gate);
-        }
-        let shift = median(&mut errs.clone());
-        let sigma = clipped_sigma(errs.iter().map(|&e| e - shift)).max(0.05);
-        // never widen the gate: monotone tightening only.
-        let gate = (3.0 * sigma).min(cur_gate);
-        (shift, sigma, gate)
-    };
-    // Default OFF: measured negative (per-stage recal RE-ESTIMATES sigma LOOSER than
-    // the bootstrap's tightest-round subset -- 0.63->0.91 ppm -- so it widens, not
-    // tightens; CNN 904->705, DeepLC 723->687). The bootstrap already tightens mass
-    // optimally; mass is not uno's p bottleneck. Kept env-gated for future work.
-    let stage_mass = std::env::var("UNO_STAGE_MASS")
-        .map(|v| v == "1")
-        .unwrap_or(false);
-
+    // Mass stays at the bootstrap calibration in every stage. Re-estimating it per stage
+    // was measured negative (sigma 0.63 -> 0.91 ppm, looser than the bootstrap's
+    // tightest round; CNN 904 -> 705, DeepLC 723 -> 687).
     // One deviation pass (given a calibration + rt_sig): per peptide, ANY-FEATURE
     // match by MINIMUM COMBINED deviation dev = mass_z^2 + (rt_diff/rt_sig)^2 (finds
     // the real feature, tight in BOTH dims; rejects coincidences tight in one). Scan
@@ -1186,31 +1019,14 @@ fn mass_anchor_calibration(
                          m_gate: f64|
      -> (usize, f64, Vec<ProteinId>, HashSet<String>) {
         let mut pep_dev: HashMap<usize, (bool, f64, usize)> = HashMap::new();
-        // Per peptide, ALL (dev, feature) pairs across its PFMs (charge states /
-        // scans), so feature-competition can keep a peptide alive until EVERY one of
-        // its peaks is claimed (ms1searchpy's banned_dict), not just its single best.
-        // Feature-quality gate (koth combined_score / cosine etc.): exclude peptides
-        // backed by low-quality (junk) features, which contribute disproportionately
-        // many coincidental decoy/wrong matches. biosaur's combined_score is const
-        // 1.0 so this is inert there; koth's is a real isotope-fit quality. Env knob.
-        let cs_gate: f64 = std::env::var("UNO_CS_GATE")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0.0);
-        // `pep_all_feats` (the per-PFM (dev, feature) list) is ONLY read by the
-        // UNO_MULTI_FEAT cut-sweep branch; when that's off (default) building it is
-        // pure waste (a Vec alloc + 17M pushes + a map insert per stage). Read the
-        // flag up front and skip the work entirely in the common case.
-        let want_feats = std::env::var("UNO_MULTI_FEAT").is_ok();
         // Per-peptide min-combined-deviation match over all its PFMs. Independent per
         // peptide -> parallel map, deterministic collect (results reinserted into the
         // maps; key order is irrelevant to correctness).
-        let per_pep: Vec<(usize, (bool, f64, usize), Vec<(f64, usize)>)> = pep_pfms
+        let per_pep: Vec<(usize, (bool, f64, usize))> = pep_pfms
             .par_iter()
             .filter_map(|(&pi, pfm_list)| {
                 let decoy = db.peptides[pi].decoy;
                 let mut best: Option<(f64, usize)> = None;
-                let mut feats: Vec<(f64, usize)> = Vec::new();
                 // Every PFM of a peptide shares the same abstract (predicted) RT, so the
                 // calibration interpolation is identical across the list -- compute it
                 // ONCE per peptide instead of per PFM (17M `cal.apply` -> ~1.1M).
@@ -1221,12 +1037,6 @@ fn mass_anchor_calibration(
                 for &(err, pos) in pfm_list {
                     let mz = (err - m_shift) / m_sigma;
                     if matrix.joint_evidence.is_none() && mz.abs() > m_gate / m_sigma {
-                        continue;
-                    }
-                    if cs_gate > 0.0
-                        && matrix.features[pfms[reduced[pos]].feature_idx as usize].combined_score
-                            < cs_gate
-                    {
                         continue;
                     }
                     if let Some(pr) = pred {
@@ -1250,121 +1060,15 @@ fn mass_anchor_calibration(
                         if best.is_none_or(|(b, _)| dev < b) {
                             best = Some((dev, pos));
                         }
-                        if want_feats {
-                            feats.push((dev, pfms[reduced[pos]].feature_idx as usize));
-                        }
                     }
                 }
-                best.map(|(dev, pos)| (pi, (decoy, dev, pos), feats))
+                best.map(|(dev, pos)| (pi, (decoy, dev, pos)))
             })
             .collect();
-        let mut pep_all_feats: HashMap<usize, Vec<(f64, usize)>> =
-            HashMap::with_capacity(per_pep.len());
-        for (pi, dev, feats) in per_pep {
-            pep_dev.insert(pi, dev);
-            pep_all_feats.insert(pi, feats);
-        }
-        // Continuous-posterior scorer (UNO_CONTINUOUS): replace the ~30-point
-        // deviation-cut SWEEP with ONE weighted pass. Each peptide's `dev` becomes a
-        // posterior P(correct) from the target/decoy dev distributions; proteins are
-        // scored by weighted evidence. No hyperparameter scan, no threshold-selection
-        // bias, and it uses the full `dev` gradient instead of a hard gate.
-        if std::env::var("UNO_CONTINUOUS").is_ok() {
-            let scale = db.n_targets as f64 / db.n_decoys.max(1) as f64;
-            let weights = dev_posteriors(&pep_dev, scale);
-            let mut observed: rustc_hash::FxHashMap<(bool, &str), rustc_hash::FxHashSet<usize>> =
-                rustc_hash::FxHashMap::default();
-            let mut pep_feat: rustc_hash::FxHashMap<usize, Vec<usize>> =
-                rustc_hash::FxHashMap::default();
-            for (&pi, &(decoy, _dev, pos)) in &pep_dev {
-                if weights.get(&pi).copied().unwrap_or(0.0) <= 1e-3 {
-                    continue;
-                }
-                pep_feat.insert(pi, vec![pfms[reduced[pos]].feature_idx as usize]);
-                for prot in &db.peptides[pi].proteins {
-                    observed
-                        .entry((decoy, prot.as_ref()))
-                        .or_default()
-                        .insert(pi);
-                }
-            }
-            let scored = crate::protein::score_proteins_weighted(
-                observed,
-                &pep_feat,
-                &weights,
-                &theo,
-                decoy_theo_sum,
-            );
-            let nt = scored
-                .iter()
-                .filter(|p| !p.decoy && p.q_value <= 0.01)
-                .count();
-            let conf: HashSet<String> = scored
-                .iter()
-                .filter(|p| !p.decoy && p.q_value <= 0.01)
-                .map(|p| p.accession.clone())
-                .collect();
-            log::info!(
-                "continuous-posterior scorer: {} target proteins @1% FDR ({} peptides weighted, no cut grid)",
-                nt,
-                pep_feat.len()
-            );
-            return (nt, 0.0, scored, conf);
-        }
-        if let Ok(path) = std::env::var("UNO_DUMP_PEPSET") {
-            use std::io::Write;
-            if let Ok(f) = std::fs::File::create(&path) {
-                let mut w = std::io::BufWriter::new(f);
-                // One row per (peptide, MS1 feature) match with mass/RT residuals,
-                // so an external scorer/ML (ms1searchpy) gets the same per-PFM
-                // evidence its own PFMs carry. feature = peak id (ids).
-                let _ = writeln!(
-                    w,
-                    "peptide\tdecoy\tdev\tfeature\tmass_ppm\trt_diff\tproteins"
-                );
-                for (&pi, &(decoy, _, _)) in &pep_dev {
-                    let pep = &db.peptides[pi];
-                    let prots: Vec<&str> = pep.proteins.iter().map(|p| p.as_ref()).collect();
-                    let pstr = prots.join(";");
-                    // recompute per-PFM mass/RT residuals against the winning calibration
-                    if let Some(list) = pep_pfms.get(&pi) {
-                        for &(err, pos) in list {
-                            let mz = (err - m_shift) / m_sigma;
-                            if mz.abs() > m_gate / m_sigma {
-                                continue;
-                            }
-                            if let Some(rd) = rt_diff_at(cal, pos) {
-                                let dev = mz * mz + (rd / rt_sig).powi(2);
-                                let feat = pfms[reduced[pos]].feature_idx as usize;
-                                let _ = writeln!(
-                                    w,
-                                    "{}\t{}\t{:.3}\t{}\t{:.4}\t{:.4}\t{}",
-                                    pep.sequence.as_ref(),
-                                    decoy as u8,
-                                    dev,
-                                    feat,
-                                    err,
-                                    rd,
-                                    pstr
-                                );
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        pep_dev.extend(per_pep);
         let mut best_proteins: Vec<ProteinId> = Vec::new();
         let mut best_n = 0usize;
         let mut best_cut = 0.0f64;
-        // ms1searchpy ENSEMBLE: final_iteration runs the greedy at 10 inclusion
-        // thresholds and scores each protein by the MEAN of its per-pass binomial
-        // scores, instead of picking one best threshold. Accumulate (score_sum,
-        // max_obs, theo) per protein across the cut sweep. UNO_ENSEMBLE.
-        let ensemble = std::env::var("UNO_ENSEMBLE").is_ok();
-        let multi_feat = std::env::var("UNO_MULTI_FEAT").is_ok();
-        let no_feat_compete = std::env::var("UNO_NO_FEATURE_COMPETE").is_ok();
-        let log_pepcount = std::env::var("UNO_LOG_PEPCOUNT").is_ok();
-        let mut acc: HashMap<(bool, String), (f64, usize, usize)> = HashMap::new();
         // Deviation-cut sweep extent. The sweep is a `par_iter` over cuts; the best
         // cut sits near ~6, and the high-dev tail cuts (>8) are BOTH the most expensive
         // tasks (they admit ~all peptides, so their build + greedy dominate the sweep
@@ -1373,34 +1077,19 @@ fn mass_anchor_calibration(
         // Measured: run10 BYTE-IDENTICAL to the old 25.0 cap (its best cut was <=8);
         // deephela 1954 -> 2044 honest @1% (+4.6%, the loose cut regularized away) with
         // the per-stage sweep roughly halved (~189s -> ~97s across 4 stages). Both
-        // deterministic. `cut_step` (fine step over 1..12) and `cut_max` stay env-
-        // tunable; on this bigger single-input the tail was pure cost + FDR noise.
-        let cut_step: f64 = std::env::var("UNO_CUT_STEP")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0.5);
-        let cut_max: f64 = std::env::var("UNO_CUT_MAX")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(8.0);
-        let cut_grid: Vec<f64> = {
-            let mut g: Vec<f64> = Vec::new();
-            let mut c = 1.0;
-            while c <= 12.0 {
-                g.push(c);
-                c += cut_step;
-            }
-            g.extend_from_slice(&[13.0, 14.0, 16.0, 18.0, 20.0, 25.0]);
-            g.retain(|&x| x <= cut_max);
-            g
-        };
+        // deterministic.
+        const CUT_MAX: f64 = 8.0;
+        let cut_grid: Vec<f64> = (2..)
+            .map(|i| i as f64 * 0.5)
+            .take_while(|&c| c <= CUT_MAX)
+            .collect();
         // Each deviation cut is an INDEPENDENT protein-inference pass: build the
         // matched-peptide sets at that cut, then run the greedy competition. This is
         // the dominant cost (a ~30-way greedy sweep). Fan the cuts across cores; the
         // `collect` preserves cut_grid order, so the downstream best-cut pick and the
         // ensemble accumulation stay byte-identical to the old serial loop.
         let _sweep_t0 = std::time::Instant::now();
-        let mut per_cut: Vec<(f64, usize, usize, usize, Vec<ProteinId>)> = cut_grid
+        let mut per_cut: Vec<(f64, usize, Vec<ProteinId>)> = cut_grid
             .par_iter()
             .map(|&cut| {
                 // Matched peptides at this deviation cut -> protein -> peptide set.
@@ -1410,7 +1099,6 @@ fn mass_anchor_calibration(
                     (bool, &str),
                     rustc_hash::FxHashSet<usize>,
                 > = rustc_hash::FxHashMap::default();
-                let mut decoy_seen: rustc_hash::FxHashSet<usize> = rustc_hash::FxHashSet::default();
                 // Peptide -> ALL MS1 features it matched at this cut (feature-level
                 // competition: a peptide survives until every one of its peaks is
                 // claimed, not just its single best PFM).
@@ -1418,32 +1106,9 @@ fn mass_anchor_calibration(
                     rustc_hash::FxHashMap::default();
                 for (&pi, &(decoy, dev, pos)) in &pep_dev {
                     if dev <= cut {
-                        if decoy {
-                            decoy_seen.insert(pi);
-                        }
-                        // Multi-feature retention (UNO_MULTI_FEAT) HURT honest depth;
-                        // default = single best PFM (the single-feature reduction acts
-                        // as a useful selectivity filter).
-                        let feats: Vec<usize> = if multi_feat {
-                            let mut f: Vec<usize> = pep_all_feats
-                                .get(&pi)
-                                .map(|v| {
-                                    v.iter()
-                                        .filter(|(d, _)| *d <= cut)
-                                        .map(|(_, f)| *f)
-                                        .collect()
-                                })
-                                .unwrap_or_default();
-                            f.sort_unstable();
-                            f.dedup();
-                            if f.is_empty() {
-                                f.push(pfms[reduced[pos]].feature_idx as usize);
-                            }
-                            f
-                        } else {
-                            vec![pfms[reduced[pos]].feature_idx as usize]
-                        };
-                        pep_feat.insert(pi, feats);
+                        // Keeping every feature of a peptide HURT honest depth: the
+                        // single best PFM acts as a useful selectivity filter.
+                        pep_feat.insert(pi, vec![pfms[reduced[pos]].feature_idx as usize]);
                         for prot in &db.peptides[pi].proteins {
                             observed
                                 .entry((decoy, prot.as_ref()))
@@ -1452,147 +1117,46 @@ fn mass_anchor_calibration(
                         }
                     }
                 }
-                // ms1searchpy-style feature-level competition + dynamic background
-                // rate is the default. UNO_NO_FEATURE_COMPETE=1 restores the old scorer.
-                let scored = if no_feat_compete {
-                    crate::protein::score_proteins_greedy(
-                        observed,
-                        &theo,
-                        decoy_theo_sum,
-                        decoy_seen.len(),
-                        0.01,
-                    )
-                } else {
-                    crate::protein::score_proteins_feature_compete(
-                        observed,
-                        &pep_feat,
-                        &theo,
-                        decoy_theo_sum,
-                        0.01,
-                    )
-                };
+                // ms1searchpy-style feature-level competition + dynamic background rate.
+                let scored = crate::protein::score_proteins_feature_compete(
+                    observed,
+                    &pep_feat,
+                    &theo,
+                    decoy_theo_sum,
+                    0.01,
+                );
                 let nt = scored
                     .iter()
                     .filter(|p| !p.decoy && p.q_value <= 0.01)
                     .count();
-                let tgt = if log_pepcount {
-                    pep_dev
-                        .iter()
-                        .filter(|(_, &(d, dev, _))| !d && dev <= cut)
-                        .count()
-                } else {
-                    0
-                };
-                (cut, nt, tgt, decoy_seen.len(), scored)
+                (cut, nt, scored)
             })
             .collect();
         log::info!(
             "run_deviation cut-sweep: {} cuts (max {:.0}) in {:.2}s",
             cut_grid.len(),
-            cut_max,
+            CUT_MAX,
             _sweep_t0.elapsed().as_secs_f64()
         );
-        // Deterministic serial reduction over the ordered per-cut results: accumulate
-        // ensemble sums in cut order, then pick the FIRST (smallest) cut achieving the
-        // max target count -- identical to the old `if nt > best_n` scan.
-        if ensemble {
-            for (_, _, _, _, scored) in &per_cut {
-                for p in scored {
-                    let e = acc
-                        .entry((p.decoy, p.accession.clone()))
-                        .or_insert((0.0, 0, 0));
-                    e.0 += p.binomial_score;
-                    e.1 = e.1.max(p.observed_peptides);
-                    e.2 = p.theoretical_peptides;
-                }
-            }
-        }
+        // Deterministic serial reduction over the ordered per-cut results: pick the
+        // FIRST (smallest) cut achieving the max target count.
         let best_idx = select_deviation_cut(
-            per_cut.iter().map(|cut| cut.4.as_slice()),
+            per_cut.iter().map(|cut| cut.2.as_slice()),
             retain_zero_discovery_evidence,
         );
         if let Some(i) = best_idx {
-            let (cut, nt, tgt, dec) = (per_cut[i].0, per_cut[i].1, per_cut[i].2, per_cut[i].3);
+            let (cut, nt) = (per_cut[i].0, per_cut[i].1);
             best_n = nt;
             best_cut = cut;
-            if log_pepcount {
-                log::info!("run_deviation cut={:.1}: {} proteins; distinct peptides target={} decoy={} (decoy/target={:.2})",
-                    cut, nt, tgt, dec, dec as f64 / tgt.max(1) as f64);
-            }
             if nt == 0 {
                 let training = per_cut[i]
-                    .4
+                    .2
                     .iter()
                     .filter(|p| !p.decoy && p.q_value <= 0.25)
                     .count();
                 log::info!("run_deviation: no 1% discoveries; retaining cut {:.1} with {} training targets at q<=25%", cut, training);
             }
-            best_proteins = std::mem::take(&mut per_cut[i].4);
-        }
-        if ensemble {
-            // Mean per-pass binomial score; pair-compete target/decoy; (d+1)/t FDR.
-            let nc = cut_grid.len() as f64;
-            let mut ep: Vec<ProteinId> = acc
-                .iter()
-                .map(|((decoy, a), &(s, obs, theo))| ProteinId {
-                    accession: a.clone(),
-                    decoy: *decoy,
-                    observed_peptides: obs,
-                    theoretical_peptides: theo,
-                    coverage: if theo > 0 {
-                        obs as f64 / theo as f64
-                    } else {
-                        0.0
-                    },
-                    binomial_score: s / nc,
-                    mean_rt_diff: 0.0,
-                    mean_mass_z: 0.0,
-                    mean_pep_score: 0.0,
-                    q_value: 1.0,
-                })
-                .collect();
-            ep.sort_by(|a, b| {
-                b.binomial_score
-                    .partial_cmp(&a.binomial_score)
-                    .unwrap()
-                    .then_with(|| a.accession.cmp(&b.accession))
-                    .then(a.decoy.cmp(&b.decoy))
-            });
-            let score_by: HashMap<(bool, String), f64> = ep
-                .iter()
-                .map(|p| ((p.decoy, p.accession.clone()), p.binomial_score))
-                .collect();
-            ep.retain(|p| match score_by.get(&(!p.decoy, p.accession.clone())) {
-                Some(&cs) => p.binomial_score > cs || (p.binomial_score == cs && !p.decoy),
-                None => true,
-            });
-            let (mut t, mut d) = (0usize, 0usize);
-            for p in ep.iter_mut() {
-                if p.decoy {
-                    d += 1;
-                } else {
-                    t += 1;
-                }
-                p.q_value = if t == 0 {
-                    1.0
-                } else {
-                    (d as f64 + 1.0) / t as f64
-                };
-            }
-            let mut run = f64::INFINITY;
-            for i in (0..ep.len()).rev() {
-                run = run.min(ep[i].q_value);
-                ep[i].q_value = run.min(1.0);
-            }
-            let ne = ep.iter().filter(|p| !p.decoy && p.q_value <= 0.01).count();
-            log::info!(
-                "run_deviation ENSEMBLE over {} cuts: {} proteins (best-cut was {})",
-                cut_grid.len(),
-                ne,
-                best_n
-            );
-            best_n = ne;
-            best_proteins = ep;
+            best_proteins = std::mem::take(&mut per_cut[i].2);
         }
         let conf: HashSet<String> = best_proteins
             .iter()
@@ -1669,10 +1233,7 @@ fn mass_anchor_calibration(
             });
             cp
         };
-    let n_stages: usize = std::env::var("UNO_RT_STAGES")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(4);
+    const RT_STAGES: usize = 4;
 
     // Stage 1 + the iterative multi-stage RT calibration (ms1searchpy drives the
     // random-match rate p 0.68->0.30->0.28->0.12 across stages; uno used to do ONE
@@ -1693,49 +1254,30 @@ fn mass_anchor_calibration(
         let (mut best_shift, mut best_sigma, mut best_gate) = (shift, sigma, mass_gate);
         let mut cur_conf: HashSet<String> = conf1.union(seed).cloned().collect();
         let mut cur_cal = cal.clone();
-        let (mut cur_shift, mut cur_sigma, mut cur_gate) = (shift, sigma, mass_gate);
-        for stage in 2..=n_stages.max(2) {
-            let (s_shift, s_sigma, s_gate) = if stage_mass {
-                recal_mass(&cur_conf, &cur_cal, cur_shift, cur_sigma, cur_gate)
-            } else {
-                (shift, sigma, mass_gate)
-            };
-            let cal_pairs = build_cal_pairs(&cur_conf, &cur_cal, s_shift, s_gate);
+        for stage in 2..=RT_STAGES {
+            let cal_pairs = build_cal_pairs(&cur_conf, &cur_cal, shift, mass_gate);
             if cal_pairs.len() < 100 {
                 break;
             }
             let cal_s = crate::broad_rt::stage_map(freeze_rt.then_some(&cal), || {
                 Calibration::fit_robust(&cal_pairs, 60, 200)
             });
-            let rt_sig_s = est_rt_sig(&cal_s, &cur_conf, s_shift, s_gate);
-            let (ns, cuts, prots, confs) =
-                run_deviation(&cal_s, rt_sig_s, s_shift, s_sigma, s_gate);
+            let rt_sig_s = est_rt_sig(&cal_s, &cur_conf, shift, mass_gate);
+            let (ns, cuts, prots, confs) = run_deviation(&cal_s, rt_sig_s, shift, sigma, mass_gate);
             log::info!("mass-anchor stage {}: {} confident (rt_sig {:.2}, mass {:.2}+/-{:.2}ppm gate {:.2}, {} conf-peptides)",
-                stage, ns, rt_sig_s, s_shift, s_sigma, s_gate, cal_pairs.len());
+                stage, ns, rt_sig_s, shift, sigma, mass_gate, cal_pairs.len());
             let soft_s = soft_depth(&prots);
-            let better = if smooth {
-                soft_s > best_soft
-            } else {
-                ns > best_n
-            };
-            if better {
+            if ns > best_n {
                 best_n = ns;
                 best_cut = cuts;
                 best_proteins = prots;
                 best_cal = cal_s.clone();
-                best_shift = s_shift;
-                best_sigma = s_sigma;
-                best_gate = s_gate;
+                best_shift = shift;
+                best_sigma = sigma;
+                best_gate = mass_gate;
                 best_soft = soft_s;
             }
-            cur_shift = s_shift;
-            cur_sigma = s_sigma;
-            cur_gate = s_gate;
-            if smooth {
-                if !better {
-                    break;
-                }
-            } else if confs.len() <= cur_conf.len() {
+            if confs.len() <= cur_conf.len() {
                 break;
             }
             cur_cal = cal_s;
@@ -1754,11 +1296,9 @@ fn mass_anchor_calibration(
             best_soft,
         )
     };
-    // Candidate calibration runs (see the UNO_SMOOTH note above). Level 0: one
-    // run at the estimated sigma, plus the seeded low-input retries when stage 1
-    // collapses; the candidate with the most proteins at q<=1% wins and the ML
-    // stage runs once on it. Levels >=1 add the 1.5x-sigma candidate, run the ML
-    // stage on EVERY candidate, and pick by the final list.
+    // Candidate calibration runs (see the candidate-selection note above): the
+    // estimated sigma and 1.5x it, plus the seeded low-input retries when stage 1
+    // collapses. The ML stage runs on EVERY candidate; the final list decides.
     type StageRun = (
         usize,
         f64,
@@ -1772,10 +1312,7 @@ fn mass_anchor_calibration(
         f64,
     );
     let empty: HashSet<String> = HashSet::new();
-    let mut cands: Vec<(f64, f64)> = vec![(0.0, 1.0)];
-    if multi_cand {
-        cands.push((0.0, 1.5));
-    }
+    let mut cands: Vec<(f64, f64)> = vec![(0.0, 1.0), (0.0, 1.5)];
     // Make the grid symmetric in log-sigma, but ONLY when the anchor set that
     // `est_rt_sig` is fitted on is too small to trust. est_rt_sig is a clipped_sigma
     // over the mass-anchor confident proteins; from a handful of them a few RT
@@ -1791,20 +1328,18 @@ fn mass_anchor_calibration(
     // (09734 946->975, 09746 876->889, but 09778 1202->1165; run10/09950/deephela/
     // faims unchanged) — it can win on uno's own decoy count while LOSING honest
     // depth. 40 sits between the two regimes (Bruker 14-18, Orbitrap 76+).
-    if multi_cand && mass_conf_accs.len() < 40 {
+    if mass_conf_accs.len() < 40 {
         cands.push((0.0, 1.0 / 1.5));
     }
     let mut runs: Vec<(StageRun, f64, f64)> = Vec::new();
     for &(fl, mu) in &cands {
         let r = run_stages(fl, mu, &empty);
-        if multi_cand {
-            log::info!(
-                "mass-anchor candidate (sigma x{:.1}): {} confident, soft depth {:.1}",
-                mu,
-                r.0,
-                r.9
-            );
-        }
+        log::info!(
+            "mass-anchor candidate (sigma x{:.1}): {} confident, soft depth {:.1}",
+            mu,
+            r.0,
+            r.9
+        );
         runs.push((r, fl, mu));
     }
     // Low-input collapse (PXD066701 200 pg / 1 ng files, 2026-09-04): when stage 1
@@ -1841,22 +1376,12 @@ fn mass_anchor_calibration(
             .filter(|p| !p.decoy && p.q_value <= 0.25)
             .map(|p| p.accession.clone())
             .collect();
-        if cfg.ml_rescore && conf.len() >= (if smooth { 10 } else { 20 }) {
+        if cfg.ml_rescore && conf.len() >= 20 {
             // One PFM per peptide: the MIN combined-deviation (mass_z^2 + rt_z^2) mono
             // feature under the winning calibration. Scoring every PFM and taking the
             // per-peptide MAX inflates random peptides (max-of-many); ms1searchpy
             // applies the ML to mass+RT-gated PFMs, so we gate to the best one here.
             let rt_sig_ml = est_rt_sig(best_cal, &conf, best_shift, best_gate).max(0.5);
-            // combined_score gate on the ML CANDIDATE set (koth feature-quality ML
-            // score). Junk low-quality features carry most of the coincidental yeast
-            // matches that flood the mid-tier (@5%); a real human peptide keeps its
-            // high-quality feature, a yeast peptide loses its lucky junk one. Applied
-            // here (unlike UNO_CS_GATE which only touches run_deviation) because THIS
-            // pep_best set feeds the qpred ensemble that produces the final count.
-            let cs_gate_ml: f64 = std::env::var("UNO_CS_GATE_ML")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0.0);
             let mut pep_best: HashMap<usize, (bool, usize, f64)> = HashMap::new();
             for (&pi, pfm_list) in &pep_pfms {
                 let decoy = db.peptides[pi].decoy;
@@ -1868,12 +1393,6 @@ fn mass_anchor_calibration(
                 for &(err, pos) in pfm_list {
                     let mz = (err - best_shift) / best_sigma;
                     if matrix.joint_evidence.is_none() && mz.abs() > best_gate / best_sigma {
-                        continue;
-                    }
-                    if cs_gate_ml > 0.0
-                        && matrix.features[pfms[reduced[pos]].feature_idx as usize].combined_score
-                            < cs_gate_ml
-                    {
                         continue;
                     }
                     if let Some(rd) = rt_diff_at(best_cal, pos) {
@@ -2253,46 +1772,6 @@ fn mass_anchor_calibration(
                 }
                 log::info!("ML diag: conf_mean={:.3} dim_mean={:.3} DECOY_mean={:.3} (conf={} dim={} decoy={}); target peptides @1% pep-FDR = {}",
                     ps / pn.max(1) as f64, ng / nn.max(1) as f64, ds / dn.max(1) as f64, pn, nn, dn, depth);
-                if let Ok(path) = std::env::var("UNO_DUMP_ML") {
-                    use std::io::Write;
-                    if let Ok(f) = std::fs::File::create(&path) {
-                        let mut w = std::io::BufWriter::new(f);
-                        // label: 1=conf-target, 0=dim-target, -1=decoy ; ml = CV prediction; then feature vector
-                        let _ = writeln!(
-                            w,
-                            "label\tdecoy\tml\tpeptide\tproteins\t{}",
-                            (0..feats[0].len())
-                                .map(|i| format!("f{i}"))
-                                .collect::<Vec<_>>()
-                                .join("\t")
-                        );
-                        for (k, &(pi, decoy, _, _)) in items.iter().enumerate() {
-                            let lab = match train_label[k] {
-                                Some(l) if l >= 0.5 => 1,
-                                Some(_) => 0,
-                                None => -1,
-                            };
-                            let pep = &db.peptides[pi];
-                            let prots: Vec<&str> =
-                                pep.proteins.iter().map(|p| p.as_ref()).collect();
-                            let _ = writeln!(
-                                w,
-                                "{}\t{}\t{:.5}\t{}\t{}\t{}",
-                                lab,
-                                decoy as u8,
-                                ml[k],
-                                pep.sequence.as_ref(),
-                                prots.join(";"),
-                                feats[k]
-                                    .iter()
-                                    .map(|x| format!("{x:.4}"))
-                                    .collect::<Vec<_>>()
-                                    .join("\t")
-                            );
-                        }
-                        log::info!("dumped {} ML rows to {}", items.len(), path);
-                    }
-                }
             }
             // The ML feature matrix is only needed to fit/score/diagnose the
             // qpred ensemble above; the rest of this stage ranks by `ml` scores and
@@ -2305,7 +1784,7 @@ fn mass_anchor_calibration(
             // full protein engine (feature competition + dynamic p) at each threshold,
             // and score every protein by the MEAN of its binomial score across the 10
             // passes (missing passes count as 0 -- consistency across thresholds is
-            // rewarded, exactly like the mass/RT-deviation UNO_ENSEMBLE below).
+            // rewarded).
             // DECISIVE (2026-06-29, uno-ml-protein-scoring memory): collapsing this to
             // a SINGLE cutoff (the old peptide-filter here) throws away most of the
             // lever -- an isolated Python test went 1073 (10-step ensemble) -> 632
@@ -2346,125 +1825,36 @@ fn mass_anchor_calibration(
                     (pi, features)
                 })
                 .collect();
-            // One row per peptide, ranked best-first. Default: ML score desc.
-            // UNO_ENS_BY=dev ranks by mass+RT DEVIATION ascending instead -- this
-            // mirrors ms1searchpy's `mass_diff <= mass_koef` sweep. The point: a
-            // yeast/decoy peptide matching a human feature is a mass COINCIDENCE, so
-            // its deviation is large; a real peptide matches tight. Sweeping the
-            // deviation threshold therefore preferentially drops luck-matched false
-            // peptides (the ML score does NOT -- DECOY_mean ~= dim_mean), which is
-            // exactly the mid-tier (@5%) yeast contamination lever. UNO_ENS_BY=mix
-            // blends: rank by ML but break ties / co-rank with deviation.
-            let ens_by = std::env::var("UNO_ENS_BY").unwrap_or_default();
-            let mut rows: Vec<(f64, bool, usize)> = match ens_by.as_str() {
-                // small dev = best; negate so the shared desc sort keeps it first.
-                "dev" => items
-                    .iter()
-                    .map(|&(pi, decoy, _, dev)| (-dev, decoy, pi))
-                    .collect(),
-                // blend: standardize ml (desc) and dev (asc) to ranks, sum. Computed
-                // below after we have both orderings; here just carry ml, dev via pi.
-                "mix" => {
-                    let n = items.len().max(1) as f64;
-                    // rank by ml desc
-                    let mut by_ml: Vec<usize> = (0..items.len()).collect();
-                    by_ml.sort_by(|&a, &b| ml[b].partial_cmp(&ml[a]).unwrap());
-                    let mut ml_rank = vec![0f64; items.len()];
-                    for (r, &k) in by_ml.iter().enumerate() {
-                        ml_rank[k] = r as f64 / n;
-                    }
-                    // rank by dev asc
-                    let mut by_dev: Vec<usize> = (0..items.len()).collect();
-                    by_dev.sort_by(|&a, &b| items[a].3.partial_cmp(&items[b].3).unwrap());
-                    let mut dev_rank = vec![0f64; items.len()];
-                    for (r, &k) in by_dev.iter().enumerate() {
-                        dev_rank[k] = r as f64 / n;
-                    }
-                    items
-                        .iter()
-                        .enumerate()
-                        .map(|(k, &(pi, decoy, _, _))| (-(ml_rank[k] + dev_rank[k]), decoy, pi))
-                        .collect()
-                }
-                _ => items
-                    .iter()
-                    .enumerate()
-                    .map(|(k, &(pi, decoy, _, _))| (ml[k], decoy, pi))
-                    .collect(),
-            };
+            // One row per peptide, ranked by ML score, best first.
+            let mut rows: Vec<(f64, bool, usize)> = items
+                .iter()
+                .enumerate()
+                .map(|(k, &(pi, decoy, _, _))| (ml[k], decoy, pi))
+                .collect();
             rows.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then(a.2.cmp(&b.2)));
             let n = rows.len();
             // Ensemble cutoff sweep. The binomial background `p` is a global decoy
             // fraction, so LOOSE steps (keep 90-100%) admit many decoys -> p high ->
             // real peptide-rich proteins barely beat chance (scores collapse ~2.5 at
             // the FDR margin). Restricting to TIGHTER steps lowers the averaged p.
-            // Env-tunable: UNO_ENS_STEPS resolution, UNO_ENS_LO..UNO_ENS_HI the
-            // included step band.
             //
-            // DEFAULT = steps=40, lo=1, hi=14: average only the 14 TIGHTEST of 40
+            // Average only the 14 TIGHTEST of 40
             // inclusion bands (roughly the top 2.5-35% of ML-ranked peptides), dropping
             // the loose junk-heavy passes that inflate the random-match background p.
             // Validated 2026-07-20 on 2 large HeLa runs (run10 775->1218, deephela-240min
             // 1585->1752; neutral on a small run), dual-null calibrated (internal decoy
             // FDR and yeast-entrapment agree) and byte-deterministic. Takes uno from
-            // behind ms1searchpy-DeepLC to a tie. Set `UNO_ENS_HI=10` with
-            // `UNO_ENS_STEPS=10` for the old full uniform sweep (pre-2026-07-20).
+            // behind ms1searchpy-DeepLC to a tie.
             //
             // NOTE: this band was SELECTED by maximizing yeast-entrapment depth on
             // run10 and deephela, which are development datasets from the same family
             // as the published benchmark. The manuscript discloses it as a tuned
             // default; do not present it as an independent result.
-            let n_steps: usize = std::env::var("UNO_ENS_STEPS")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(40);
-            let lo: usize = std::env::var("UNO_ENS_LO")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(1)
-                .max(1);
-            let hi: usize = std::env::var("UNO_ENS_HI")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(14)
-                .min(n_steps);
-            let mut n_used = (hi + 1).saturating_sub(lo).max(1);
-            // ms1searchpy's peptide filter (UNO_ML_DECOYCUT): instead of averaging a
-            // 10-step cutoff ensemble, keep peptides in the top ML-quality quantile
-            // bins up to where the per-bin DECOY fraction crosses `ml_correction`
-            // (~0.5 for a balanced target/decoy db), then run ONE protein-binomial
-            // pass. This is a loose, decoy-CALIBRATED cutoff (ms1 feeds ~19.4k peptides
-            // vs uno's ensemble ~15.7k). `rows` is already ml-desc, one row/peptide.
-            let decoy_cut = std::env::var("UNO_ML_DECOYCUT").is_ok();
-            let ml_corr: f64 = std::env::var("UNO_ML_CORR")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0.5);
-            let steps: Vec<usize> = if decoy_cut {
-                const NB: usize = 50;
-                let mut qval_ok = 0usize;
-                for b in 0..NB {
-                    let (lo_i, hi_i) = (b * n / NB, ((b + 1) * n / NB).max(b * n / NB + 1).min(n));
-                    if lo_i >= n {
-                        break;
-                    }
-                    let bin = &rows[lo_i..hi_i];
-                    let dfrac =
-                        bin.iter().filter(|(_, d, _)| *d).count() as f64 / bin.len().max(1) as f64;
-                    if dfrac < ml_corr {
-                        qval_ok = b;
-                    } else {
-                        break;
-                    }
-                }
-                let keep = ((qval_ok + 1) * n / NB).max(1).min(n);
-                n_used = 1;
-                vec![keep]
-            } else {
-                (lo..=hi)
-                    .map(|step| (n * step / n_steps).max(1).min(n))
-                    .collect()
-            };
+            const BANDS: usize = 40;
+            const BANDS_USED: usize = 14;
+            let steps: Vec<usize> = (1..=BANDS_USED)
+                .map(|step| (n * step / BANDS).max(1).min(n))
+                .collect();
             let diagnostic = cfg.diagnostic_peptides_path.as_ref().map(|_| {
                 let rank_by: HashMap<usize, usize> = rows
                     .iter()
@@ -2528,8 +1918,7 @@ fn mass_anchor_calibration(
                     e.2 = p.theoretical_peptides;
                 }
             }
-            // Average per-pass binomial score; pair-compete target/decoy; (d+1)/t FDR
-            // -- identical post-processing to the UNO_ENSEMBLE deviation path.
+            // Average per-pass binomial score; pair-compete target/decoy; (d+1)/t FDR.
             let mut ensembled: Vec<ProteinId> = acc
                 .into_iter()
                 .map(|((decoy, accession), (s, obs, theo))| ProteinId {
@@ -2542,7 +1931,7 @@ fn mass_anchor_calibration(
                     } else {
                         0.0
                     },
-                    binomial_score: s / n_used as f64,
+                    binomial_score: s / BANDS_USED as f64,
                     mean_rt_diff: 0.0,
                     mean_mass_z: 0.0,
                     mean_pep_score: 0.0,
@@ -2587,12 +1976,12 @@ fn mass_anchor_calibration(
                 .filter(|p| !p.decoy && p.q_value <= 0.01)
                 .count();
             log::info!("mass-anchor ML qpred-ensemble: {} peptides ranked, {}-step cumulative sweep; {} confident proteins (vs {} deviation)",
-                n, n_used, ml_n, best_n);
+                n, BANDS_USED, ml_n, best_n);
             // VALIDATED (2026-07-07, human+yeast entrapment, PXD015669 QEHF1_09744_JB
             // native biosaur2 features): 223 real/4 yeast (deviation) -> 251 real/1
             // yeast (this ensemble) -- deeper AND more honest, not just deeper. The
             // `ml_n > best_n` check is itself a safe no-regression guard (only swaps
-            // in a strictly deeper result), so no separate opt-in env var is needed.
+            // in a strictly deeper result).
             // If a feature file lacks the quality columns (isoerror/isoerror2 etc.)
             // the gbdt has no real signal over decoys (dim_mean ~= DECOY_mean) and
             // this correctly no-ops.
@@ -2607,19 +1996,13 @@ fn mass_anchor_calibration(
         None
     };
 
-    // Finalize: default picks the candidate with the most proteins at q<=1% (first
-    // wins ties, as before) and runs ML once; UNO_SMOOTH finalizes every candidate.
+    // Finalize every candidate: keep the ML list only where it is strictly deeper.
     let finalize = |r: &StageRun, fl: f64, mu: f64| -> FinalizedCandidate {
         set_rt_floor(fl);
         rt_sig_mult.set(mu);
         match run_ml(&r.2, &r.3, r.4, r.5, r.6, r.0) {
             Some(mut result) => {
-                let take = if smooth {
-                    soft_depth(&result.proteins) > soft_depth(&r.2)
-                } else {
-                    result.n_confident > r.0
-                };
-                if !take {
+                if result.n_confident <= r.0 {
                     // Preserve the deviation list and this same calibration's
                     // peptide evidence when its ML rescore does not improve it.
                     result.ml_selected = false;
@@ -2637,65 +2020,21 @@ fn mass_anchor_calibration(
             },
         }
     };
-    let chosen_idx = if multi_cand {
-        let mut finals = Vec::new();
-        for (i, (r, fl, mu)) in runs.iter().enumerate() {
-            let f = finalize(r, *fl, *mu);
-            log::info!("mass-anchor candidate {} (floor {:.1}, sigma x{:.1}): final {} proteins at q<=1%, soft depth {:.1}", i, fl, mu, f.n_confident, soft_depth(&f.proteins));
-            finals.push(f);
-        }
-        let (best_i, result) =
-            select_finalized_candidate(finals, smooth_level == 3, retain_zero_discovery_evidence);
-        (best_i, Some(result))
-    } else {
-        let mut best_i = 0usize;
-        for (i, (r, _, _)) in runs.iter().enumerate() {
-            if r.0 > runs[best_i].0 .0 {
-                best_i = i;
-            }
-        }
-        (best_i, None)
-    };
-    let (best, fl, mu) = runs.swap_remove(chosen_idx.0);
-    set_rt_floor(fl);
-    rt_sig_mult.set(mu);
-    let (
-        best_n,
-        best_cut,
-        best_proteins,
-        best_cal,
-        best_shift,
-        best_sigma,
-        best_gate,
-        conf1,
-        _rt_sig1,
-        _best_soft,
-    ) = best;
+    let mut finals = Vec::new();
+    for (i, (r, fl, mu)) in runs.iter().enumerate() {
+        let f = finalize(r, *fl, *mu);
+        log::info!("mass-anchor candidate {} (floor {:.1}, sigma x{:.1}): final {} proteins at q<=1%, soft depth {:.1}", i, fl, mu, f.n_confident, soft_depth(&f.proteins));
+        finals.push(f);
+    }
+    let (chosen, winner) = select_finalized_candidate(finals, retain_zero_discovery_evidence);
+    let best_cut = runs[chosen].0 .1;
     let FinalizedCandidate {
         proteins: best_proteins,
         n_confident: best_n,
         peptides,
         diagnostic,
         ml_selected,
-    } = match chosen_idx.1 {
-        Some(f) => f,
-        None => finalize(
-            &(
-                best_n,
-                best_cut,
-                best_proteins.clone(),
-                best_cal.clone(),
-                best_shift,
-                best_sigma,
-                best_gate,
-                conf1.clone(),
-                _rt_sig1,
-                _best_soft,
-            ),
-            fl,
-            mu,
-        ),
-    };
+    } = winner;
     log::info!(
         "mass-anchor: {} confident target proteins (q<=1%, min-deviation any-feature, dev_cut={:.0})",
         best_n, best_cut
@@ -2816,10 +2155,6 @@ fn reduce_top_k(pfms: &[Pfm], n_features: usize, k: usize) -> Vec<usize> {
 /// remaining lever.
 /// Train on all folds != `test_fold` (pos=conf, neg=dim capped 3x, decoys
 /// excluded) and write held-out predictions into `scores` for the test-fold rows.
-/// Optionally rank-normalizes the test-fold predictions to `[0,1]` (ms1searchpy's
-/// `rankdata(...)/n` — makes the per-fold scores comparable and robust to the raw
-/// LightGBM output scale, which is what lets strong quality features help instead
-/// of destabilize).
 fn lgbm_fold(
     feats: &[Vec<f32>],
     folds: &[usize],
@@ -2827,7 +2162,6 @@ fn lgbm_fold(
     params: &str,
     iters: usize,
     test_fold: usize,
-    rank_norm: bool,
     scores: &mut [f64],
 ) {
     let (mut pos_rows, mut neg_rows) = (Vec::new(), Vec::new());
@@ -2885,22 +2219,8 @@ fn lgbm_fold(
             return;
         }
     };
-    if rank_norm {
-        // ordinal rank / n within the fold (deterministic tie-break by index).
-        let n = preds.len();
-        let mut order: Vec<usize> = (0..n).collect();
-        order.sort_by(|&a, &b| preds[a].partial_cmp(&preds[b]).unwrap().then(a.cmp(&b)));
-        let mut rn = vec![0.0f64; n];
-        for (rank, &k) in order.iter().enumerate() {
-            rn[k] = (rank + 1) as f64 / n as f64;
-        }
-        for (k, &p) in test_idx.iter().enumerate() {
-            scores[p] = rn[k];
-        }
-    } else {
-        for (k, &p) in test_idx.iter().enumerate() {
-            scores[p] = preds[k] as f64;
-        }
+    for (k, &p) in test_idx.iter().enumerate() {
+        scores[p] = preds[k] as f64;
     }
 }
 
@@ -2908,7 +2228,7 @@ fn lgbm_fold(
 /// instead of the C LightGBM. IDENTICAL CV split, negative balancing (3x cap, same
 /// hash order) and hyperparameters (binary:logistic, hist, depth/lr/iters, 0.8 row +
 /// col subsample, seed 42, requested nthread=1). Only the tree library
-/// differs. Gated by `UNO_ML_SEQUOIA`.
+/// differs. This is the default classifier.
 fn sequoia_fold(
     feats: &[Vec<f32>],
     folds: &[usize],
@@ -2917,7 +2237,6 @@ fn sequoia_fold(
     lr: f64,
     iters: usize,
     test_fold: usize,
-    rank_norm: bool,
     seed: u64,
     scores: &mut [f64],
 ) {
@@ -2968,33 +2287,21 @@ fn sequoia_fold(
             return;
         }
     };
-    // Env-tunable hyperparameters (for the tuning sweep). depth/lr/iters come from the
-    // caller (UNO_ML_DEPTH/LR/ITERS); these are sequoia/XGBoost-specific knobs.
-    let ev = |k: &str, d: f64| {
-        std::env::var(k)
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(d)
-    };
-    let max_bin = ev("UNO_SEQ_BINS", 256.0) as usize;
-    let lambda = ev("UNO_SEQ_LAMBDA", 1.0);
-    let mcw = ev("UNO_SEQ_MCW", 80.0);
-    let alpha = ev("UNO_SEQ_ALPHA", 0.0);
-    let gamma = ev("UNO_SEQ_GAMMA", 0.0);
-    let subsample = ev("UNO_SEQ_SUB", 0.8);
-    let colsample = ev("UNO_SEQ_COL", 0.8);
+    // MIN_CHILD_WEIGHT was tuned on development data (run10, deephela). The 0.8 row and
+    // column sampling matches the LightGBM path.
+    const MIN_CHILD_WEIGHT: f64 = 80.0;
     let params = match TrainingParams::builder()
         .objective("binary:logistic")
         .tree_method(TreeMethod::Hist)
         .max_depth(depth as usize)
         .eta(lr)
-        .subsample(subsample)
-        .colsample_bytree(colsample)
-        .min_child_weight(mcw)
-        .lambda(lambda)
-        .alpha(alpha)
-        .gamma(gamma)
-        .max_bin(max_bin)
+        .subsample(0.8)
+        .colsample_bytree(0.8)
+        .min_child_weight(MIN_CHILD_WEIGHT)
+        .lambda(1.0)
+        .alpha(0.0)
+        .gamma(0.0)
+        .max_bin(256)
         .nthread(1) // Current Sequoia uses the ambient Rayon pool despite this setting.
         .seed(42 ^ crate::seed_mix(seed))
         .build()
@@ -3036,91 +2343,9 @@ fn sequoia_fold(
             return;
         }
     };
-    if rank_norm {
-        let n = preds.len();
-        let mut order: Vec<usize> = (0..n).collect();
-        order.sort_by(|&a, &b| preds[a].partial_cmp(&preds[b]).unwrap().then(a.cmp(&b)));
-        let mut rn = vec![0.0f64; n];
-        for (rank, &k) in order.iter().enumerate() {
-            rn[k] = (rank + 1) as f64 / n as f64;
-        }
-        for (k, &p) in test_idx.iter().enumerate() {
-            scores[p] = rn[k];
-        }
-    } else {
-        for (k, &p) in test_idx.iter().enumerate() {
-            scores[p] = preds[k] as f64;
-        }
+    for (k, &p) in test_idx.iter().enumerate() {
+        scores[p] = preds[k] as f64;
     }
-}
-
-/// AUC (Mann-Whitney) of conf(label 1) vs dim(label 0) over labeled rows; decoys
-/// (label None) excluded. Used to score a hyperparameter set during the search.
-fn lgbm_auc(scores: &[f64], train_label: &[Option<f64>]) -> f64 {
-    let mut pairs: Vec<(f64, bool)> = Vec::new();
-    for i in 0..scores.len() {
-        match train_label[i] {
-            Some(l) if l >= 0.5 => pairs.push((scores[i], true)),
-            Some(_) => pairs.push((scores[i], false)),
-            None => {}
-        }
-    }
-    pairs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-    let n = pairs.len();
-    let (mut rank_sum_pos, mut n_pos, mut n_neg) = (0.0f64, 0usize, 0usize);
-    let mut i = 0;
-    while i < n {
-        let mut j = i;
-        while j < n && pairs[j].0 == pairs[i].0 {
-            j += 1;
-        }
-        let avg_rank = ((i + 1 + j) as f64) / 2.0;
-        for k in i..j {
-            if pairs[k].1 {
-                rank_sum_pos += avg_rank;
-                n_pos += 1;
-            } else {
-                n_neg += 1;
-            }
-        }
-        i = j;
-    }
-    if n_pos == 0 || n_neg == 0 {
-        return 0.5;
-    }
-    (rank_sum_pos - (n_pos as f64) * (n_pos as f64 + 1.0) / 2.0) / (n_pos as f64 * n_neg as f64)
-}
-
-/// Deterministic random LightGBM param string for search trial `t` (ms1searchpy's
-/// grid: num_leaves, learning_rate, min_data, feature/bagging fractions, L1/L2).
-fn lgbm_sample_params(t: u64, seed: u64) -> (String, usize) {
-    let lgb_seed = 42u64.wrapping_add(seed);
-    let mut s = t
-        .wrapping_mul(0x9e3779b97f4a7c15)
-        .wrapping_add(0x2545f4914f6cdd1d)
-        ^ crate::seed_mix(seed);
-    let mut u = || {
-        s = s
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (s >> 33) as f64 / (1u64 << 31) as f64
-    };
-    let num_leaves = (15.0 + u() * 485.0) as u32; // 15..500
-    let lr = 0.01 + u() * 0.19; // 0.01..0.20
-    let min_data = (20.0 + u() * 480.0) as usize; // 20..500
-    let ff = 0.4 + u() * 0.6; // 0.4..1.0
-    let bf = 0.5 + u() * 0.5; // 0.5..1.0
-    let l1 = u(); // 0..1
-    let l2 = u(); // 0..1
-    let iters = 100usize;
-    let p = format!(
-        "objective=binary num_leaves={num_leaves} learning_rate={lr:.4} \
-         verbosity=-1 min_data_in_leaf={min_data} feature_fraction={ff:.3} bagging_fraction={bf:.3} bagging_freq=1 \
-         lambda_l1={l1:.3} lambda_l2={l2:.3} \
-         num_threads=1 deterministic=true force_row_wise=true seed={lgb_seed} \
-         feature_fraction_seed={lgb_seed} bagging_seed={lgb_seed} data_random_seed={lgb_seed}"
-    );
-    (p, iters)
 }
 
 fn cv_train_predict_lgbm(
@@ -3130,94 +2355,38 @@ fn cv_train_predict_lgbm(
     cfg: &ScoreConfig,
 ) -> Vec<f64> {
     let n = feats.len();
-    // ms1searchpy's per-dataset hyperparameter random search + peptide-disjoint CV
-    // + rank-normalized predictions. UNO_ML_TUNE = number of search trials (default
-    // 12; 0 = fixed-param legacy path). Each trial is scored by held-out conf-vs-dim
-    // AUC on fold 0; the winner is refit over the full CV with rank-normalized preds.
-    // Default OFF: the ms1-style search+CV+rank-norm (UNO_ML_TUNE=N) STABILIZES the
-    // ML on strong quality features (aug/cosine-isotope 551->728, no longer collapses)
-    // but does NOT raise the ceiling (plain koth 731->618) — uno's conf-vs-dim AUC caps
-    // at ~0.649 regardless of hyperparameters, so the gap to ms1 (~1300) is FEATURE/
-    // LABEL-limited, not tuning-limited. Kept env-gated for the feature-engineering work.
-    let n_trials: usize = std::env::var("UNO_ML_TUNE")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-    // depth 7 was the empirical fixed-path best on run10 (705@d6 -> 731@d7).
-    let depth = std::env::var("UNO_ML_DEPTH")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(cfg.max_depth.max(7));
-    if n_trials == 0 {
-        let iters = std::env::var("UNO_ML_ITERS")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(300usize);
-        let num_leaves = std::env::var("UNO_ML_LEAVES")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or((1u32 << depth.min(8)).saturating_sub(1).max(2));
-        let lr: f64 = std::env::var("UNO_ML_LR")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(cfg.shrinkage.min(0.05) as f64);
-        let rank = std::env::var("UNO_ML_RANK")
-            .ok()
-            .map(|s| s != "0")
-            .unwrap_or(false);
-        // DEFAULT ML backend = pure-Rust sequoia-boost (XGBoost clone), tuned mcw=80.
-        // Validated 2026-07-21 (honest @1%): run10 sequoia 1218 = LightGBM 1218;
-        // deephela-240min sequoia 1954 > LightGBM 1752 (+11.5%). Pure-Rust (drops the
-        // vendored C lib_lightgbm.so) and byte-deterministic. Set UNO_ML_LIGHTGBM=1 to
-        // fall back to the C LightGBM trainer.
-        if !std::env::var("UNO_ML_LIGHTGBM").is_ok() {
-            // Same byte-identical fold parallelization as the LightGBM path below: each
-            // fold is seed-pinned and writes only
-            // its own held-out rows, so training the folds concurrently and merging by
-            // row-ownership reproduces the serial scatter exactly.
-            let fold_scores: Vec<Vec<f64>> = (0..cfg.n_folds)
-                .into_par_iter()
-                .map(|f| {
-                    let mut s = vec![0.0f64; n];
-                    sequoia_fold(
-                        feats,
-                        folds,
-                        train_label,
-                        depth,
-                        lr,
-                        iters,
-                        f,
-                        rank,
-                        cfg.effective_classifier_seed(),
-                        &mut s,
-                    );
-                    s
-                })
-                .collect();
-            let mut scores = vec![0.0f64; n];
-            for i in 0..n {
-                scores[i] = fold_scores[folds[i]][i];
-            }
-            return scores;
-        }
-        let lgb_seed = 42u64.wrapping_add(cfg.effective_classifier_seed());
-        let params = format!(
-            "objective=binary num_leaves={num_leaves} max_depth={depth} learning_rate={lr} \
-             verbosity=-1 min_data_in_leaf=20 feature_fraction=0.8 bagging_fraction=0.8 bagging_freq=1 \
-             num_threads=1 deterministic=true force_row_wise=true seed={lgb_seed} \
-             feature_fraction_seed={lgb_seed} bagging_seed={lgb_seed} data_random_seed={lgb_seed}");
-        // The folds are INDEPENDENT (each trains on its complement and writes only its
-        // own held-out test rows) and each LightGBM booster is single-threaded &
-        // seed-pinned, so training them concurrently is byte-identical to the serial
-        // loop -- only much faster (3 sequential single-thread trainings -> 3 parallel).
-        // Each fold writes into its own buffer; the merge is by ownership (row i is a
-        // test row of exactly fold `folds[i]`), so it reproduces the serial scatter
-        // exactly (no float-equality heuristics).
+    // Fixed hyperparameters. A per-dataset random search (ms1searchpy's scheme) was
+    // measured not to raise depth: the confident-vs-dim AUC caps near 0.649 whatever
+    // the parameters, so the limit is the features and labels, not the tuning.
+    // depth 7 was the empirical best on run10 (705@d6 -> 731@d7).
+    let depth = cfg.max_depth.max(7);
+    const ROUNDS: usize = 300;
+    let lr = cfg.shrinkage.min(0.05) as f64;
+    // DEFAULT ML backend = pure-Rust sequoia-boost (XGBoost clone), tuned mcw=80.
+    // Validated 2026-07-21 (honest @1%): run10 sequoia 1218 = LightGBM 1218;
+    // deephela-240min sequoia 1954 > LightGBM 1752 (+11.5%). Pure-Rust (drops the
+    // vendored C lib_lightgbm.so) and byte-deterministic. Set UNO_ML_LIGHTGBM=1 to
+    // fall back to the C LightGBM trainer.
+    if std::env::var("UNO_ML_LIGHTGBM").is_err() {
+        // Same byte-identical fold parallelization as the LightGBM path below: each
+        // fold is seed-pinned and writes only
+        // its own held-out rows, so training the folds concurrently and merging by
+        // row-ownership reproduces the serial scatter exactly.
         let fold_scores: Vec<Vec<f64>> = (0..cfg.n_folds)
             .into_par_iter()
             .map(|f| {
                 let mut s = vec![0.0f64; n];
-                lgbm_fold(feats, folds, train_label, &params, iters, f, rank, &mut s);
+                sequoia_fold(
+                    feats,
+                    folds,
+                    train_label,
+                    depth,
+                    lr,
+                    ROUNDS,
+                    f,
+                    cfg.effective_classifier_seed(),
+                    &mut s,
+                );
                 s
             })
             .collect();
@@ -3227,49 +2396,31 @@ fn cv_train_predict_lgbm(
         }
         return scores;
     }
-    // Search: evaluate each trial on fold 0 (train folds 1..k, predict fold 0), pick
-    // the highest held-out AUC.
-    let mut best: Option<(f64, String, usize)> = None;
-    for t in 0..n_trials as u64 {
-        let (params, iters) = lgbm_sample_params(t, cfg.effective_classifier_seed());
-        let mut sc = vec![0.0f64; n];
-        lgbm_fold(feats, folds, train_label, &params, iters, 0, false, &mut sc);
-        let auc = lgbm_auc(
-            &sc,
-            &train_label
-                .iter()
-                .enumerate()
-                .map(|(i, l)| if folds[i] == 0 { *l } else { None })
-                .collect::<Vec<_>>(),
-        );
-        if best.as_ref().is_none_or(|(b, _, _)| auc > *b) {
-            best = Some((auc, params, iters));
-        }
-    }
-    let (best_auc, params, iters) = best.unwrap_or_else(|| {
-        let lgb_seed = 42u64.wrapping_add(cfg.effective_classifier_seed());
-        (0.0, format!("objective=binary num_leaves=127 learning_rate=0.05 verbosity=-1 min_data_in_leaf=20 \
-             feature_fraction=0.8 bagging_fraction=0.8 bagging_freq=1 num_threads=1 deterministic=true \
-             force_row_wise=true seed={lgb_seed} feature_fraction_seed={lgb_seed} bagging_seed={lgb_seed} data_random_seed={lgb_seed}"), 100)
-    });
-    log::info!(
-        "ML hyperparam search: {} trials, best fold-0 AUC = {:.4}",
-        n_trials,
-        best_auc
-    );
-    // Final: full CV with the winning params + rank-normalized per-fold predictions.
+    let num_leaves = (1u32 << depth.min(8)).saturating_sub(1).max(2);
+    let lgb_seed = 42u64.wrapping_add(cfg.effective_classifier_seed());
+    let params = format!(
+            "objective=binary num_leaves={num_leaves} max_depth={depth} learning_rate={lr} \
+             verbosity=-1 min_data_in_leaf=20 feature_fraction=0.8 bagging_fraction=0.8 bagging_freq=1 \
+             num_threads=1 deterministic=true force_row_wise=true seed={lgb_seed} \
+             feature_fraction_seed={lgb_seed} bagging_seed={lgb_seed} data_random_seed={lgb_seed}");
+    // The folds are INDEPENDENT (each trains on its complement and writes only its
+    // own held-out test rows) and each LightGBM booster is single-threaded &
+    // seed-pinned, so training them concurrently is byte-identical to the serial
+    // loop -- only much faster (3 sequential single-thread trainings -> 3 parallel).
+    // Each fold writes into its own buffer; the merge is by ownership (row i is a
+    // test row of exactly fold `folds[i]`), so it reproduces the serial scatter
+    // exactly (no float-equality heuristics).
+    let fold_scores: Vec<Vec<f64>> = (0..cfg.n_folds)
+        .into_par_iter()
+        .map(|f| {
+            let mut s = vec![0.0f64; n];
+            lgbm_fold(feats, folds, train_label, &params, ROUNDS, f, &mut s);
+            s
+        })
+        .collect();
     let mut scores = vec![0.0f64; n];
-    for f in 0..cfg.n_folds {
-        lgbm_fold(
-            feats,
-            folds,
-            train_label,
-            &params,
-            iters,
-            f,
-            true,
-            &mut scores,
-        );
+    for i in 0..n {
+        scores[i] = fold_scores[folds[i]][i];
     }
     scores
 }
@@ -3326,78 +2477,11 @@ fn clipped_sigma(vals: impl Iterator<Item = f64>) -> f64 {
     sig
 }
 
-/// ms1searchpy's `noisygaus` calibration, faithfully: fit `a*exp(-(x-x0)^2/2s^2)+b`
-/// (Gaussian peak on a flat random-match baseline) to a histogram of the residuals,
-/// return (x0=shift, |s|=sigma). ms1 uses scipy `curve_fit` (Levenberg-Marquardt);
-/// here a grid over (x0, s) with the closed-form least-squares (a,b) per grid point
-/// (the model is linear in a,b), minimizing SSE — deterministic, no LM needed.
-/// `vals` = the raw residuals (e.g. rt_diff of ALL matched PFMs, ms1's input — NOT
-/// the best-per-peptide order statistic, which collapses the peak).
-fn noisygaus_fit(vals: &[f64], span: f64, nbins: usize) -> (f64, f64) {
-    let v: Vec<f64> = vals
-        .iter()
-        .copied()
-        .filter(|x| x.is_finite() && x.abs() < span)
-        .collect();
-    if v.len() < 40 {
-        return (0.0, robust_sigma(vals.iter().copied()));
-    }
-    let mut m = v.clone();
-    m.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    let med = m[m.len() / 2];
-    let bw = 2.0 * span / nbins as f64;
-    let mut hist = vec![0.0f64; nbins];
-    for &x in &v {
-        let b = (((x - med + span) / bw) as usize).min(nbins - 1);
-        hist[b] += 1.0;
-    }
-    let centers: Vec<f64> = (0..nbins)
-        .map(|i| med - span + (i as f64 + 0.5) * bw)
-        .collect();
-    // grid over x0 near the median, s in [0.1, span/2]; fit (a,b) by least squares.
-    let n = nbins as f64;
-    let mut best = (f64::INFINITY, med, 1.0f64);
-    let mut x0 = med - 3.0;
-    while x0 <= med + 3.0 {
-        let mut s = 0.15;
-        while s <= span * 0.4 {
-            // g_i = exp(-(c_i - x0)^2 / 2 s^2); model h_i ~ a*g_i + b. Solve 2x2 normal eqs.
-            let (mut sg, mut sgg, mut sh, mut sgh) = (0.0, 0.0, 0.0, 0.0);
-            for i in 0..nbins {
-                let g = (-((centers[i] - x0).powi(2)) / (2.0 * s * s)).exp();
-                sg += g;
-                sgg += g * g;
-                sh += hist[i];
-                sgh += g * hist[i];
-            }
-            let det = sgg * n - sg * sg;
-            if det.abs() > 1e-9 {
-                let a = (sgh * n - sg * sh) / det;
-                let b = (sgg * sh - sg * sgh) / det;
-                if a > 0.0 {
-                    let mut sse = 0.0;
-                    for i in 0..nbins {
-                        let g = (-((centers[i] - x0).powi(2)) / (2.0 * s * s)).exp();
-                        let r = hist[i] - (a * g + b);
-                        sse += r * r;
-                    }
-                    if sse < best.0 {
-                        best = (sse, x0, s);
-                    }
-                }
-            }
-            s += 0.1;
-        }
-        x0 += bw;
-    }
-    (best.1, best.2.max(0.05))
-}
-
 /// Gaussian-CORE sigma via histogram half-width-at-half-maximum. Real RT/mass
 /// residuals form a narrow Gaussian on a WIDE flat random-match background; MAD /
 /// sigma-clipping stay inflated by that background (uno's `clipped_sigma` pins at
 /// the 3.5 clamp), giving a too-loose gate that admits decoy matches. This finds
-/// the narrow peak directly (ms1searchpy's `noisygaus` fit): histogram, locate the
+/// the narrow peak directly (as ms1searchpy does): histogram, locate the
 /// mode, subtract the flat baseline, and measure the half-max half-width.
 fn gaussian_core_sigma(vals: impl Iterator<Item = f64>, span: f64) -> f64 {
     let v: Vec<f64> = vals.filter(|x| x.is_finite()).collect();
@@ -3684,17 +2768,14 @@ mod determinism_tests {
     /// peptide-to-feature mapping used for grouping and quantification.
     #[test]
     fn finalized_candidate_retains_its_own_peptide_evidence() {
-        for count_only in [false, true] {
-            let (i, winner) = select_finalized_candidate(
-                vec![candidate(3, 10, 0.005), candidate(1, 20, 0.005)],
-                count_only,
-                true,
-            );
-            assert_eq!(i, 0);
-            assert_eq!(winner.n_confident, 3);
-            assert_eq!(winner.proteins[0].accession, "candidate_10_0");
-            assert_eq!(winner.peptides, vec![(7, 10, false)]);
-        }
+        let (i, winner) = select_finalized_candidate(
+            vec![candidate(3, 10, 0.005), candidate(1, 20, 0.005)],
+            true,
+        );
+        assert_eq!(i, 0);
+        assert_eq!(winner.n_confident, 3);
+        assert_eq!(winner.proteins[0].accession, "candidate_10_0");
+        assert_eq!(winner.peptides, vec![(7, 10, false)]);
     }
 
     #[test]
@@ -3704,7 +2785,7 @@ mod determinism_tests {
         let training = candidate(300, 10, 0.02);
         let confident = candidate(117, 20, 0.01);
         assert!(soft_depth(&training.proteins) > soft_depth(&confident.proteins));
-        let (i, winner) = select_finalized_candidate(vec![training, confident], false, true);
+        let (i, winner) = select_finalized_candidate(vec![training, confident], true);
         assert_eq!(i, 1);
         assert_eq!(winner.n_confident, 117);
         assert_eq!(winner.peptides, vec![(7, 20, false)]);
@@ -3712,7 +2793,6 @@ mod determinism_tests {
         // evidence; no confidence threshold is weakened to manufacture hits.
         let (i, winner) = select_finalized_candidate(
             vec![candidate(100, 10, 0.02), candidate(300, 20, 0.02)],
-            false,
             true,
         );
         assert_eq!(i, 1);
@@ -3725,7 +2805,6 @@ mod determinism_tests {
         // first pass must preserve their original selection semantics too.
         let (i, winner) = select_finalized_candidate(
             vec![candidate(300, 10, 0.02), candidate(117, 20, 0.01)],
-            false,
             false,
         );
         assert_eq!(i, 0);
@@ -3922,23 +3001,19 @@ mod determinism_tests {
     /// carries its own map; scoring mode changes must not change ownership.
     #[test]
     fn finalized_candidate_ties_and_later_winners_keep_matching_evidence() {
-        for count_only in [false, true] {
-            let (i, tie) = select_finalized_candidate(
-                vec![candidate(2, 10, 0.005), candidate(2, 20, 0.005)],
-                count_only,
-                true,
-            );
-            assert_eq!(i, 0);
-            assert_eq!(tie.peptides, vec![(7, 10, false)]);
-            let (i, later) = select_finalized_candidate(
-                vec![candidate(1, 10, 0.005), candidate(3, 20, 0.005)],
-                count_only,
-                true,
-            );
-            assert_eq!(i, 1);
-            assert_eq!(later.proteins[0].accession, "candidate_20_0");
-            assert_eq!(later.peptides, vec![(7, 20, false)]);
-        }
+        let (i, tie) = select_finalized_candidate(
+            vec![candidate(2, 10, 0.005), candidate(2, 20, 0.005)],
+            true,
+        );
+        assert_eq!(i, 0);
+        assert_eq!(tie.peptides, vec![(7, 10, false)]);
+        let (i, later) = select_finalized_candidate(
+            vec![candidate(1, 10, 0.005), candidate(3, 20, 0.005)],
+            true,
+        );
+        assert_eq!(i, 1);
+        assert_eq!(later.proteins[0].accession, "candidate_20_0");
+        assert_eq!(later.peptides, vec![(7, 20, false)]);
     }
 
     /// `clipped_sigma` must not depend on the order it sees its sample.
@@ -4011,10 +3086,6 @@ mod stage_seed_tests {
                 .map(|i| fold_of(i, 3, cfg.effective_cv_seed()))
                 .collect();
             assert_eq!(old_folds, new_folds);
-            assert_eq!(
-                lgbm_sample_params(3, seed),
-                lgbm_sample_params(3, cfg.effective_classifier_seed())
-            );
         }
     }
 
@@ -4070,9 +3141,5 @@ mod stage_seed_tests {
             .map(|i| fold_of(i, 3, cfg.effective_cv_seed()))
             .collect();
         assert_ne!(original_folds, changed_folds);
-        assert_ne!(
-            lgbm_sample_params(3, 7),
-            lgbm_sample_params(3, cfg.effective_classifier_seed())
-        );
     }
 }
