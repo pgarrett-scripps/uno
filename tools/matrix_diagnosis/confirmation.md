@@ -44,3 +44,15 @@ Prior use:
   from 2026-09-16, before the 24 files were downloaded (2026-09-21), and keep the sum.
 Scope: independent of the two changes under test and of the frozen pipeline. Not an unseen
 dataset for the group: its koth results are known.
+
+## Result (2026-12-23): PASS, 3 of 3 seeds
+
+Pooled over the three contrasts, `sum` to `ratio`, seeds 0 / 1 / 2:
+- human share of calls: 42.2 -> 7.8%, 42.0 -> 10.6%, 40.9 -> 11.0%; ratio of shares x0.19, x0.25, x0.27
+  (upper 95% ends 0.23, 0.31, 0.32)
+- true calls: 895 -> 998, 953 -> 1096, 982 -> 1131
+- median absolute log2 error: 0.423 -> 0.202, 0.426 -> 0.203, 0.397 -> 0.190
+Not better: E. coli true calls fall slightly (155 -> 150, 171 -> 164, 178 -> 174) and its error
+rises in seed 1 (0.867 -> 1.009). The human share stays above the nominal 5%, and in 12 v 12
+(reported, not judged) it is still 34-38%. koth had used this dataset before (see above).
+Full table: results/confirmation_PXD028735.txt.
