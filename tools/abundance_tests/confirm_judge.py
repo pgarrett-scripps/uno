@@ -4,7 +4,8 @@
   confirm_judge.py DESIGN.json DIR ..      one DIR per seed, holding sum/ and ratio/
 
 DESIGN: {"groups": {name: [run part ..]}, "amounts": {species: {group: share}}, "pairs": [[a, b] ..]}.
-The runs of a group are the replicates. True log2 ratios are amount b over amount a.
+For PXD030780 it runs only on seeds 0, 1 and 2 of the frozen run, and only if every frozen
+file is unchanged. The runs of a group are the replicates. True log2 ratios are amount b over amount a.
 A call is true if its species changes and the sign is right. Mixed-species groups are left out."""
 import csv
 import json
@@ -16,6 +17,7 @@ import numpy as np
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(Path.home() / "Repos/uno-lfq-paper/benchmark")]
+import confirm_run as R0  # noqa: E402
 import moderated_tests as T  # noqa: E402
 import quantitative_metrics as Q  # noqa: E402
 from quantitative_mapping import admitted, native_group_assignments, table  # noqa: E402
@@ -139,6 +141,11 @@ def judge(folder, design):
 
 
 def main(design, *folders):
+    if Path(design).name == "design_PXD030780.json" or any(R0.OUT in Path(f).resolve().parents for f in folders):
+        want = [(R0.OUT / f"seed{s}").resolve() for s in (0, 1, 2)]
+        if [Path(f).resolve() for f in folders] != want or Path(design).resolve() != HERE / "design_PXD030780.json":
+            sys.exit(f"PXD030780 is judged once, with its own design, on exactly {[str(w) for w in want]}")
+        R0.verify()
     design = json.loads(Path(design).read_text())
     results = [judge(Path(f), design) for f in folders]
     fewest, passed = sorted(h for _, h in results)[len(results) // 2], sum(ok for ok, _ in results)

@@ -28,7 +28,7 @@ UNO = REPO / "experiments/confirm/uno"
 FASTA, RT = Path.home() / "Data/PXD028735/reference/three_species.fasta", ARCHIVE / "ionstar/rt.urtc"
 IMAGE = "proteowizard/pwiz-skyline-i-agree-to-the-vendor-licenses@sha256:52d830174eec595fc9fb17628effbbacec8b931fc13620a87fb44c77263daaef"
 NAMES = [f"TechAE_{g}{i:02d}" for g in "ABCDE" for i in range(1, 6)]
-CHUNKS, FREE_GB = 5, 100
+CHUNKS, FREE_GB = 5, 60
 
 
 def sha(path):
@@ -37,7 +37,9 @@ def sha(path):
 
 
 def frozen_files():
-    tools = [HERE, HERE.with_name("confirm_judge.py"), HERE.with_name("moderated_tests.py"), REPO / "tools/matrix_diagnosis/check_mzml.py"]
+    tools = [HERE, HERE.with_name("confirm_judge.py"), HERE.with_name("moderated_tests.py"), REPO / "tools/matrix_diagnosis/check_mzml.py",
+             HERE.with_name("design_PXD030780.json"),
+             *(Path.home() / "Repos/uno-lfq-paper/benchmark" / f"quantitative_{n}.py" for n in ("metrics", "mapping"))]
     return [UNO, ARCHIVE / "bin/koth_ff", ARCHIVE / "bin/koth_align", FASTA, RT, *tools,
             *(ARCHIVE / "config" / f"{n}.toml" for n in ("detection", "alignment", "search"))]
 
@@ -101,11 +103,20 @@ def convert(name):
         report.write_text(text + "\n")
 
 
-def submit(after):
+def verify():
+    """Stop unless every frozen file is recorded and unchanged."""
     record = json.loads((OUT / "frozen.json").read_text())
+    expected = {str(p) for p in frozen_files()} | {str(OUT / "raw" / f"{n}.raw") for n in NAMES} | {"image"}
+    if set(record) != expected or record["image"] != IMAGE:
+        sys.exit(f"the frozen record does not list the expected files: {sorted(set(record) ^ expected)}")
     changed = [p for p, h in record.items() if p != "image" and sha(p) != h]
     if changed:
         sys.exit(f"changed since the freeze: {changed}")
+    print(len(record), "frozen entries unchanged", file=sys.stderr)
+
+
+def submit(after):
+    verify()
 
     def ajs(title, est, limit, cpu, mem, stage, before=(), queue=()):
         cmd = ["ajs", "submit", "--json", "-c", str(cpu), "-m", mem, "-t", limit, "-p", "uno", "--meta", f"est={est}",

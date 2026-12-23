@@ -32,6 +32,7 @@ Input check: every raw file must have PRIDE's size (PRIDE gives no checksums). A
 spectrum (empty, m/z out of order, unreadable, intensity above 1e13) or a wrong spectrum count
 stops the run. Findings in MS2 spectra are reported only: the pipeline does not read them, and
 ion-trap MS2 spectra can be empty.
+The judge itself checks the hashes of all frozen files and takes exactly seeds 0, 1 and 2.
 One run, no second fold change, no change after the first search.
 
 Rehearsal: `design_rehearsal_PXD028735.json` on the PXD028735 outputs. Welch reproduces that
