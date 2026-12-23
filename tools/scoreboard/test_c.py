@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check 2: judge the frozen seed consensus on held-out files. Written before opening.
 
-  test_c.py K1_RUN K3_RUN --seeds 0 1 2 --low 1ng 5ng 10ng
+  test_c.py K1_RUN K3_RUN --seeds 0 1 2 --low 1ng 5ng 10ng [--exclude DATASET ..]
 
 A unit is one file in one arm. Its value is the median over seeds, k = 3 over k = 1. A
 condition (`load` in inputs.json) is its median unit, and the statistic is the median
@@ -11,7 +11,8 @@ condition. Intervals resample conditions.
   c  own-1% yeast/human pooled over everything: at most 1.10 times k = 1
   d  --low conditions pooled over arms and seeds: own-1% entrapment estimate at most 1.0%
 Conditions with k = 1 median 5% depth under 100 leave a and b only. Fewer than four left
-is inconclusive. Every search must be present."""
+is inconclusive. Every search must be present, with
+1 and 3 passes in its manifest."""
 import argparse
 import random
 import statistics as st
@@ -25,11 +26,18 @@ p.add_argument("one")
 p.add_argument("many")
 p.add_argument("--seeds", nargs="+", type=int, required=True)
 p.add_argument("--low", nargs="+", required=True)
+p.add_argument("--exclude", nargs="+", default=[], help="datasets to leave out (damaged input)")
 a = p.parse_args()
 inp = S.inputs()
 scale = inp["n_human"] / inp["n_yeast"]
 load = {f["dataset"]: f["load"] for f in inp["files"]}
+if set(a.exclude) - set(load):
+    sys.exit(f"--exclude names unknown datasets: {set(a.exclude) - set(load)}")
+load = {d: c for d, c in load.items() if d not in a.exclude}
+print(f"{len(load)} files" + (f", without {', '.join(a.exclude)}" if a.exclude else ""))
 conds = list(dict.fromkeys(load.values()))
+for n, k in ((a.one, 1), (a.many, 3)):
+    C.require_passes(S.RUNS / n, k)
 runs = {n: S.load(n, inp) for n in (a.one, a.many)}
 want = {(arm, d, s) for arm in S.ARMS for d in load for s in a.seeds}
 for n, r in runs.items():

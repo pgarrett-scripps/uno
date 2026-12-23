@@ -5,6 +5,26 @@
 - Add `--abundance-method ratio` (experimental) for `--out-abundance`: protein
   abundance from median pairwise peptide ratios between runs, aligned on the most
   common level across proteins. The default, `sum`, is unchanged.
+- LightGBM is now an optional cargo feature, `lightgbm`, off by default. The
+  default build links no prebuilt library and gives unchanged results. Setting
+  `UNO_ML_LIGHTGBM` in a build without the feature is an error, where it would
+  otherwise be ignored.
+- `mean_rt_diff` in the protein table now holds its real value, the mean absolute
+  difference in minutes between observed and predicted retention time over the
+  protein's observed peptides. It was always 0.000. No other column changes.
+- The protein ensemble and classifier settings are now configurable:
+  `scoring.ensemble_bands` (40), `scoring.ensemble_bands_used` (14) and
+  `scoring.min_child_weight` (80). The defaults are the values uno already used.
+- Warn about config keys that have no effect: eleven in `[scoring]`
+  (`calibration_fdr`, `bootstrap_rounds`, `iterations`, `max_train_rows`,
+  `seed_min_runs_frac`, `discriminant`, `ondata_rt`, `ondata_rt_lambda`,
+  `ondata_rt_finetune`, `mass_anchor`, `rt_calibrated`) and the whole `[protein]`
+  section. They are still accepted in this release.
+- Remove 40 undocumented `UNO_*` environment variables that switched on
+  experiments rejected during development, and the code only they reached. The
+  default search is unchanged. uno now warns when a `UNO_*` variable it does not
+  read is set. Still read: `UNO_RT_CACHE`, `UNO_RT_CACHE_DIR`, `UNO_IM_CACHE`,
+  `UNO_IM_CACHE_DIR` and `UNO_ML_LIGHTGBM`.
 - Every search now writes a run manifest beside its first output file
   (`proteins.tsv` -> `proteins.tsv.manifest.json`; `run.manifest.json` in a
   `--matrix-batch-out` directory). It records the uno version, command line,

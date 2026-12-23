@@ -1,5 +1,5 @@
 # uno configuration. All fields optional; shown values are the defaults.
-# Verified against DigestConfig/MatchingConfig/ScoreConfig/ProteinConfig::default().
+# A unit test checks these values against the defaults.
 
 [digest]
 # DirectMS1/ms1searchpy convention: fully-tryptic (mc = 0) and NO variable mods.
@@ -55,25 +55,23 @@ seed = 0
 # tuned defaults.
 top_k = 50
 
-# Combined mass+RT deviation threshold sweep and mass-anchor stage.
-mass_anchor = true
+# Mass tolerance (ppm) the mass-only bootstrap starts at and never exceeds.
 mass_anchor_ppm = 10.0
-discriminant = "deviation"
-calibration_fdr = 0.01
-bootstrap_rounds = 2
-seed_min_runs_frac = 0.5
-rt_calibrated = false
 
 # Learned per-PFM rescorer: a cross-validated gradient-boosted-tree classifier over
 # the per-match features, followed by a cumulative-inclusion protein ensemble. This
 # is ON by default and ran in every benchmark reported in the manuscript. The
-# backend is pure-Rust sequoia-boost; set UNO_ML_LIGHTGBM=1 for LightGBM instead.
+# backend is pure-Rust sequoia-boost; a build with the
+# `lightgbm` cargo feature uses LightGBM instead when UNO_ML_LIGHTGBM=1 is set.
 # It is guarded by a strict better-than-baseline check, so it can only deepen the
 # deviation result. NOTE: the ensemble band and min_child_weight defaults were also
 # selected on development entrapment depth; see the manuscript's disclosure.
 ml_rescore = true
 n_folds = 3
-iterations = 100
 max_depth = 6
 shrinkage = 0.1
-max_train_rows = 200000
+# Protein scores are averaged over the tightest `ensemble_bands_used` of
+# `ensemble_bands` cumulative inclusion bands of the ranked peptides.
+ensemble_bands = 40
+ensemble_bands_used = 14
+min_child_weight = 80.0

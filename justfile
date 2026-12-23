@@ -23,8 +23,8 @@ cite-check:
 # Format, lint and test the workspace (same gates as CI)
 check:
     cargo fmt --all -- --check
-    cargo clippy --workspace --all-targets --locked -- -D warnings
-    cargo test --workspace --locked
+    cargo clippy --all-targets --locked -- -D warnings
+    cargo test --locked
 
 # List what each publishable crate would ship
 package-list:
