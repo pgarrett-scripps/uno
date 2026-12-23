@@ -39,3 +39,8 @@ block: median own 1% list 1678, estimated error 0.89%; not in the MS/MS 1% list:
 MS/MS 1% proteins per run, median: 4776
 
 VERDICT: FAIL
+
+ADDED AFTERWARDS, does not change the verdict (all yeast was the frozen yardstick)
+Without the 889 of 6,066 yeast proteins that share a tryptic peptide with human or E. coli, the
+estimated error of the own 1% lists is 0.82% > 0.91%, ratio 1.11 (0.90-1.40): much of the rise in
+mark b comes from shared peptides. From the lead's separate check (anchors_check.py).
