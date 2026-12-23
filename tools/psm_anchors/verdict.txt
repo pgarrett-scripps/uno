@@ -1,0 +1,41 @@
+CHECKS BEFORE JUDGING
+1 no flag, byte-identical to next on 2 runs: pass
+2 shuffled anchors B03_02_B: 5% depth 2217 > 0 (-120.7 SE, limit +3)
+2 shuffled anchors B03_21_A: 5% depth 1828 > 0 (-117.7 SE, limit +3)
+   pass
+3 yeast anchors: 1971 of 702700 = 0.28%; estimated wrong 1.43%: pass (limit 1% yeast)
+
+run | 1% depth base > anchors | 5% depth | own 1% list present, yeast
+B03_02_B | 1496 > 1696 (1.134) | 2217 > 2430 (1.096) | (4237, 8) > (4656, 8)
+B03_03_C | 1515 > 1488 (0.982) | 2013 > 2455 (1.220) | (4265, 8) > (4828, 15)
+B03_04_D | 1379 > 1751 (1.270) | 2184 > 2578 (1.180) | (4095, 9) > (4983, 10)
+B03_05_E | 1614 > 1814 (1.124) | 2193 > 2394 (1.092) | (4218, 7) > (5069, 6)
+B03_06_E | 1450 > 1668 (1.150) | 2075 > 2233 (1.076) | (4018, 4) > (4783, 10)
+B03_07_D | 1569 > 1756 (1.119) | 2012 > 2376 (1.181) | (3854, 2) > (4736, 5)
+B03_08_C | 1471 > 1743 (1.185) | 2147 > 2302 (1.072) | (4197, 5) > (4759, 13)
+B03_09_B | 1363 > 1534 (1.125) | 1977 > 2210 (1.118) | (4025, 9) > (4831, 16)
+B03_10_A | 1171 > 1394 (1.190) | 1918 > 2261 (1.179) | (3627, 11) > (4241, 9)
+B03_11_A | 1317 > 1642 (1.247) | 1868 > 2190 (1.172) | (3647, 8) > (4564, 8)
+B03_12_B | 1318 > 1390 (1.055) | 2011 > 2150 (1.069) | (4040, 8) > (4380, 13)
+B03_13_C | 1454 > 1405 (0.966) | 1946 > 2249 (1.156) | (3699, 3) > (4511, 13)
+B03_14_D | 1370 > 1644 (1.200) | 1855 > 2207 (1.190) | (3880, 12) > (4582, 13)
+B03_15_E | 1251 > 1490 (1.191) | 1806 > 2147 (1.189) | (3163, 5) > (4269, 7)
+B03_16_E | 1127 > 1432 (1.271) | 1748 > 2092 (1.197) | (2970, 4) > (4017, 6)
+B03_17_D | 970 > 1280 (1.320) | 1573 > 2042 (1.298) | (3148, 11) > (4236, 15)
+B03_18_C | 1149 > 1513 (1.317) | 1770 > 2088 (1.180) | (2652, 1) > (3756, 6)
+B03_19_B | 999 > 1281 (1.282) | 1646 > 1864 (1.132) | (2877, 5) > (4058, 18)
+B03_20_A | 989 > 1414 (1.430) | 1637 > 2138 (1.306) | (2793, 4) > (4110, 11)
+B03_21_A | 1135 > 1350 (1.189) | 1828 > 1926 (1.054) | (3104, 4) > (3895, 8)
+
+JUDGED
+a median ratio at 1% x1.190, at 5% x1.176 (1.107-1.185): pass
+b estimated error of own 1% lists 0.90% > 1.19%, ratio 1.33 (1.10-1.64): FAIL
+c runs losing more than 5% and 3 SE (SE 0.064): none: pass
+
+REPORTED
+base: median own 1% list 1240, estimated error 0.90%; not in the MS/MS 1% list: median 28, estimated error 35.4%; RT sigma 3.50, median residual 0.15 min; wall 437 s
+anchors: median own 1% list 1484, estimated error 1.19%; not in the MS/MS 1% list: median 49, estimated error 34.4%; RT sigma 3.46, median residual 2.34 min; wall 402 s
+block: median own 1% list 1678, estimated error 0.89%; not in the MS/MS 1% list: median 47, estimated error 29.3%; RT sigma 3.46, median residual 2.34 min; wall 558 s
+MS/MS 1% proteins per run, median: 4776
+
+VERDICT: FAIL
