@@ -11,7 +11,8 @@ condition. Intervals resample conditions.
   c  own-1% yeast/human pooled over everything: at most 1.10 times k = 1
   d  --low conditions pooled over arms and seeds: own-1% entrapment estimate at most 1.0%
 Conditions with k = 1 median 5% depth under 100 leave a and b only. Fewer than four left
-is inconclusive. Every search must be present."""
+is inconclusive. Every search must be present, with
+1 and 3 passes in its manifest."""
 import argparse
 import random
 import statistics as st
@@ -30,6 +31,8 @@ inp = S.inputs()
 scale = inp["n_human"] / inp["n_yeast"]
 load = {f["dataset"]: f["load"] for f in inp["files"]}
 conds = list(dict.fromkeys(load.values()))
+for n, k in ((a.one, 1), (a.many, 3)):
+    C.require_passes(S.RUNS / n, k)
 runs = {n: S.load(n, inp) for n in (a.one, a.many)}
 want = {(arm, d, s) for arm in S.ARMS for d in load for s in a.seeds}
 for n, r in runs.items():

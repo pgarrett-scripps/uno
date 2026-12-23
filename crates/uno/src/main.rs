@@ -337,6 +337,23 @@ struct Config {
     koth: Option<koth_ms::config::KothConfig>,
 }
 
+/// Config keys that are set but that nothing reads: some of `[scoring]`, all of `[protein]`.
+fn unused_keys(config: &toml::Table) -> Vec<String> {
+    let keys = |section: &str| -> Vec<String> {
+        config
+            .get(section)
+            .and_then(toml::Value::as_table)
+            .map(|t| t.keys().cloned().collect())
+            .unwrap_or_default()
+    };
+    let scoring = keys("scoring")
+        .into_iter()
+        .filter(|k| uno_core::score::UNUSED_SCORING_KEYS.contains(&k.as_str()))
+        .map(|k| format!("scoring.{k}"));
+    let protein = keys("protein").into_iter().map(|k| format!("protein.{k}"));
+    scoring.chain(protein).collect()
+}
+
 impl Config {
     fn apply_cli_seed(&mut self, seed: Option<u64>) {
         if let Some(seed) = seed {
@@ -357,16 +374,24 @@ fn main() -> Result<()> {
         Some(p) => {
             let s =
                 std::fs::read_to_string(p).with_context(|| format!("reading {}", p.display()))?;
+            let table = s.parse::<toml::Table>().context("parsing config")?;
+            for key in unused_keys(&table) {
+                log::warn!("config key {key} has no effect and will be removed in a later release");
+            }
             toml::from_str(&s).with_context(|| "parsing config")?
         }
         None => Config::default(),
     };
+    config.scoring.validate().map_err(anyhow::Error::msg)?;
     config.apply_cli_seed(cli.seed);
     if std::env::var_os("UNO_ML_LIGHTGBM").is_some() && !uno_core::lightgbm::AVAILABLE {
         anyhow::bail!(
             "UNO_ML_LIGHTGBM is set, but this uno was built without LightGBM; rebuild on Linux \
              x86_64 with `--features lightgbm`, or unset it to use the default classifier"
         );
+    }
+    for name in manifest::unread_env(&current_uno_env()) {
+        log::warn!("environment variable {name} is set but uno does not read it");
     }
     if let Some(path) = &cli.out_peptide_scores {
         config.scoring.diagnostic_peptides_path = Some(path.to_string_lossy().into_owned());
@@ -490,6 +515,13 @@ fn main() -> Result<()> {
     }
 }
 
+fn current_uno_env() -> std::collections::BTreeMap<String, String> {
+    manifest::uno_env(
+        std::env::vars_os()
+            .filter_map(|(k, v)| Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))),
+    )
+}
+
 /// Record version, seeds, settings and hashed inputs beside `output`. `config` is
 /// the one the search used: command-line seed and Bruker defaults already applied.
 fn write_manifest(
@@ -534,11 +566,7 @@ fn write_manifest(
                 else if cli.rt_model.is_some() { "custom model" } else { "bundled" },
             "im_source": if cli.no_im { "disabled" }
                 else if cli.im_model.is_some() { "custom model" } else { "bundled" },
-            "uno_environment": manifest::uno_env(
-                std::env::vars_os().filter_map(|(k, v)| {
-                    Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))
-                })
-            ),
+            "uno_environment": current_uno_env(),
             "inputs": inputs,
         }),
     )
@@ -932,6 +960,27 @@ fn search_loaded(
 #[cfg(test)]
 mod seed_config_tests {
     use super::*;
+
+    #[test]
+    fn example_config_shows_the_defaults_and_only_live_keys() {
+        let text = include_str!("../../../example_config.toml");
+        assert!(unused_keys(&text.parse().unwrap()).is_empty());
+        let example: Config = toml::from_str(text).unwrap();
+        assert_eq!(
+            serde_json::to_value(example).unwrap(),
+            serde_json::to_value(Config::default()).unwrap()
+        );
+    }
+
+    #[test]
+    fn unused_keys_are_named_and_still_accepted() {
+        let text = "[scoring]\ntop_k = 50\nmass_anchor = false\n[protein]\nfdr = 0.05\n";
+        assert_eq!(
+            unused_keys(&text.parse().unwrap()),
+            ["scoring.mass_anchor", "protein.fdr"]
+        );
+        toml::from_str::<Config>(text).unwrap();
+    }
 
     #[test]
     fn cli_seed_keeps_legacy_joint_behavior() {

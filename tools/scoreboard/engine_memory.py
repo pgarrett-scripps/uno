@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Peak memory and wall time of a k-pass run against one search, same binary.
 
-  engine_memory.py K1_RUN K_RUN EXPECTED
+  engine_memory.py K1_RUN K3_RUN EXPECTED
 
 Fails unless EXPECTED searches are paired and every one peaks within 1.25x."""
 import statistics as st
 import sys
 
+import consensus as C
 import scoreboard as S
 
 one, many, expected = sys.argv[1], sys.argv[2], int(sys.argv[3])
+C.require_passes(S.RUNS / one, 1)
+C.require_passes(S.RUNS / many, 3)
 rows = []
 for p in sorted((S.RUNS / many).glob("*.time")):
     q = S.RUNS / one / p.name

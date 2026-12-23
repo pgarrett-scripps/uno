@@ -3,13 +3,15 @@
 
   verify_engine.py ENGINE_RUN SEARCH_RUN SEARCH_RUN ...   (names under runs/, pass order)
 
-Compares every target's score (as printed, 3 decimals) and q-value (5 decimals)."""
+Compares every target's score (as printed, 3 decimals) and q-value (5 decimals).
+Stops unless the engine manifests report as many passes as there are searches."""
 import sys
 
 import consensus as C
 import scoreboard as S
 
 engine, *searches = sys.argv[1:]
+C.require_passes(S.RUNS / engine, len(searches))
 files = bad = 0
 for p in sorted((S.RUNS / engine).glob("*.tsv")):
     parts = [S.RUNS / n / p.name for n in searches]
