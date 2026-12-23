@@ -25,6 +25,9 @@ use std::collections::{HashMap, HashSet};
 /// per-run evidence adapter. Exposed as `uno quant`.
 pub mod directms1;
 
+/// Ratio-based protein abundance (`--abundance-method ratio`).
+pub mod rollup;
+
 /// Feature-level competition for quant: each consensus feature may quantify for
 /// only ONE protein — the best-scoring one whose peptide claims it. uno's ID stage
 /// already does this (parsimony: one peak → one protein), but the per-peptide
@@ -347,6 +350,34 @@ pub fn group_abundance(
         }
     }
     out
+}
+
+/// [`group_abundance`] with [`rollup::ratio_abundance`] values in place of the sums.
+/// Same groups and peptide counts; also returns the log2 offset removed from each run.
+#[allow(clippy::type_complexity)]
+pub fn group_abundance_ratio(
+    matrix: &FeatureMatrix,
+    peptides: &[PeptideHit],
+    pep_group: &HashMap<u32, (bool, String)>,
+    n_runs: usize,
+) -> (HashMap<String, (Vec<f64>, HashSet<u32>)>, Vec<f64>) {
+    let mut out = group_abundance(matrix, peptides, pep_group, n_runs);
+    let mut rows: std::collections::BTreeMap<&str, Vec<&[f64]>> = Default::default();
+    for h in peptides {
+        if let Some((false, leading)) = pep_group.get(&h.peptide_idx) {
+            rows.entry(leading)
+                .or_default()
+                .push(&matrix.features[h.feature_idx as usize].intensities);
+        }
+    }
+    let (names, groups): (Vec<&str>, Vec<_>) = rows.into_iter().unzip();
+    let (values, offsets) = rollup::ratio_abundance(&groups, n_runs);
+    for (name, v) in names.into_iter().zip(values) {
+        if let Some(entry) = out.get_mut(name) {
+            entry.0 = v;
+        }
+    }
+    (out, offsets)
 }
 
 #[cfg(test)]

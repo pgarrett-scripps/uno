@@ -75,6 +75,21 @@ rows, quantities, calibration and feature tie-breaking unchanged.
 The manifest and table hashes, row identities, primary/seed links and distinct-run
 support are checked on import. A changed bundle must have a new manifest.
 
+## Protein abundance
+
+`--out-abundance` sums each protein group's peptide intensities by default. A sum
+follows its most intense peptide, so one feature with a wrong peptide identity can move
+the whole group. `--abundance-method ratio` (experimental) instead takes, for each pair
+of runs, the median log2 ratio of the group's features seen in both, and solves for the
+run levels by least squares. Two runs are compared if they share two features, or one in
+a group with a single feature. Runs are then aligned on the half-sample mode of the
+levels over all reported groups.
+
+The output has the same columns. Values are normalized across runs, and each group keeps
+its total summed intensity. A run that shares too few features with the others is 0.
+The method was developed on IonStar and PXD007683, where the true ratios were known, so
+results on those two datasets do not validate it.
+
 ## Existing wide matrices
 
 ```sh

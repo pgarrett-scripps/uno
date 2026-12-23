@@ -179,6 +179,12 @@ mod rt_command_tests {
 }
 
 /// uno — MS1-only protein identification over a single-run biosaur2 feature file.
+#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+enum AbundanceMethod {
+    Sum,
+    Ratio,
+}
+
 #[derive(Parser, Debug)]
 #[command(
     name = "uno",
@@ -303,6 +309,13 @@ struct Cli {
     /// interpretation are the job of downstream stats tools.
     #[arg(long)]
     out_abundance: Option<PathBuf>,
+
+    /// How `--out-abundance` combines a group's peptides. `sum` adds raw intensities.
+    /// `ratio` (experimental) takes the median log ratio of shared peptides for each pair
+    /// of runs, solves for the run levels and aligns runs on the most common level, so one
+    /// wrongly identified peptide cannot move a protein. Its values are normalized.
+    #[arg(long, value_enum, default_value_t = AbundanceMethod::Sum)]
+    abundance_method: AbundanceMethod,
 
     /// Before building the abundance matrix, re-route VARYING features to the
     /// protein whose across-sample profile they best correlate with (profile-guided
@@ -929,7 +942,21 @@ fn search_loaded(
                 uno_core::group::build_groups(db, &quant_peptides, &id_confident);
             let members = uno_core::group::members_by_leading(&groups);
             let n_runs = matrix.run_names.len();
-            let ab = uno_core::quant::group_abundance(matrix, &quant_peptides, &pep_group, n_runs);
+            let ab = match cli.abundance_method {
+                AbundanceMethod::Sum => {
+                    uno_core::quant::group_abundance(matrix, &quant_peptides, &pep_group, n_runs)
+                }
+                AbundanceMethod::Ratio => {
+                    let (ab, offsets) = uno_core::quant::group_abundance_ratio(
+                        matrix,
+                        &quant_peptides,
+                        &pep_group,
+                        n_runs,
+                    );
+                    log::info!("ratio abundance: log2 run offsets removed {offsets:.3?}");
+                    ab
+                }
+            };
             let mut w = std::io::BufWriter::new(std::fs::File::create(path)?);
             write!(w, "accession\tn_group_members\tgroup_members\tn_peptides")?;
             for rn in &matrix.run_names {

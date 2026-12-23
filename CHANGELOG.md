@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `--abundance-method ratio` (experimental) for `--out-abundance`: protein
+  abundance from median pairwise peptide ratios between runs, aligned on the most
+  common level across proteins. The default, `sum`, is unchanged.
 - LightGBM is now an optional cargo feature, `lightgbm`, off by default. The
   default build links no prebuilt library and gives unchanged results. Setting
   `UNO_ML_LIGHTGBM` in a build without the feature is an error, where it would
