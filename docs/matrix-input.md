@@ -87,7 +87,7 @@ the whole group; a median ratio moves less.
 
 Values are already normalized across runs: do not normalize them again. Each group keeps
 its total summed intensity. A run that shares too few features with the others is 0,
-uno's missing value.
+uno's missing value; a group whose runs share none is 0 in every run.
 
 `--abundance-method sum` adds the raw intensities of the group's peptides, as uno 0.1.0
 did. **Abundance tables from `ratio` and `sum`, and so from this version and 0.1.0, are
