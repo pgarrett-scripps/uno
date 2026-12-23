@@ -1858,7 +1858,87 @@ impl<'a> MassAnchor<'a> {
         if let Some(path) = &self.cfg.diagnostic_peptides_path {
             self.write_diagnostic(path, winner.diagnostic, winner.ml_selected);
         }
+        if let Some(path) = std::env::var_os("UNO_MATCH_CANDIDATES") {
+            self.write_candidates(path.as_ref(), &runs[chosen], w);
+        }
         (winner.proteins, winner.peptides)
+    }
+
+    /// Diagnostic, study branch only: every monoisotopic match inside the mass gate of the
+    /// published calibration with a combined deviation of at most 100, `shortlist`'s limit.
+    /// Reads the finished search and changes nothing in it.
+    fn write_candidates(&self, path: &std::path::Path, run: &StageRun, w: Window) {
+        use std::io::Write;
+        let &Self {
+            reduced,
+            pfms,
+            matrix,
+            db,
+            ref pep_pfms,
+            ..
+        } = self;
+        assert!(
+            matrix.joint_evidence.is_none(),
+            "UNO_MATCH_CANDIDATES does not support joint evidence"
+        );
+        // The same 25% set and sigma as `rescore`.
+        let conf: HashSet<String> = run
+            .proteins
+            .iter()
+            .filter(|p| !p.decoy && p.q_value <= 0.25)
+            .map(|p| p.accession.clone())
+            .collect();
+        let rt_sig = self.rt_sigma(&run.cal, &conf, w, run.scale).max(0.5);
+        let mut rows: Vec<(u32, usize, f64, f64, f64)> = Vec::new();
+        for (&pi, list) in pep_pfms {
+            for &(err, pos) in list {
+                let mz = (err - w.shift) / w.sigma;
+                if mz.abs() > w.gate / w.sigma {
+                    continue;
+                }
+                if let Some(rd) = self.rt_diff(&run.cal, pos) {
+                    let dev = mz * mz + (rd / rt_sig).powi(2);
+                    if dev <= 100.0 {
+                        rows.push((pfms[reduced[pos]].feature_idx, pi, err - w.shift, rd, dev));
+                    }
+                }
+            }
+        }
+        rows.sort_unstable_by_key(|r| (r.0, r.1));
+        let mut out = std::io::BufWriter::new(
+            std::fs::File::create(path).expect("cannot create match candidates"),
+        );
+        writeln!(
+            out,
+            "# rt_sigma {rt_sig} mass_sigma {} mass_gate {}",
+            w.sigma, w.gate
+        )
+        .unwrap();
+        writeln!(
+            out,
+            "feature\tcharge\tmass\trt\tpeptide\tdecoy\tproteins\tppm\trt_diff\tdeviation"
+        )
+        .unwrap();
+        for (fi, pi, err, rd, dev) in &rows {
+            let pep = &db.peptides[*pi];
+            let f = &matrix.features[*fi as usize];
+            writeln!(
+                out,
+                "{fi}\t{}\t{:.5}\t{:.4}\t{}\t{}\t{}\t{err:.3}\t{rd:.3}\t{dev:.4}",
+                f.charge,
+                f.mass,
+                f.rt,
+                pep.sequence,
+                u8::from(pep.decoy),
+                pep.proteins.join(";")
+            )
+            .unwrap();
+        }
+        out.flush().expect("cannot flush match candidates");
+        log::info!(
+            "match candidates: {} rows, rt_sigma {rt_sig:.3}",
+            rows.len()
+        );
     }
 
     fn write_diagnostic(&self, path: &str, rows: Option<Vec<DiagnosticRow>>, ml_selected: bool) {
