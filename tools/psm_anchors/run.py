@@ -26,7 +26,7 @@ RUNS = sorted(p.name for p in (STUDY / "ionstar/features").iterdir())
 SHUFFLED = (RUNS[0], RUNS[-1])
 SAGE = Path("/usr/local/bin/sage")
 SETTINGS = Path(__file__).with_name("sage.json")
-BINARY = {a: OUT / ("uno_next" if a == "next" else "uno") for a in ("base", "anchors", "block", "shuffled", "next")}
+BINARY = {a: OUT / ("uno_next" if a == "next" else "uno_psm") for a in ("base", "anchors", "block", "shuffled", "next")}
 
 
 def sha(path):
@@ -112,11 +112,15 @@ def submit():
         out = subprocess.run([*cmd, "--", sys.executable, str(Path(__file__).resolve()), *args],
                              capture_output=True, text=True, check=True)
         return json.loads(out.stdout)["id"]
-    ms = [ajs(f"MS/MS {i + 1}/5", 8, "12G", "10m", ["msms", *RUNS[i::5]]) for i in range(5)]
+    todo = any(not (OUT / "msms" / r / "anchors.tsv").exists() for r in RUNS)
+    ms = [] if not todo else [ajs(f"MS/MS {i + 1}/5", 8, "8G", "10m", ["msms", *RUNS[i::5]]) for i in range(5)]
     work = [f"{arm}:{s}:{r}" for s in (0, 1, 2) for r in RUNS for arm in ("base", "anchors")]
     work += [f"block:0:{r}" for r in RUNS] + [f"shuffled:{s}:{r}" for s in (0, 1, 2) for r in SHUFFLED]
     work += [f"next:0:{r}" for r in SHUFFLED]
-    ids = [ajs(f"searches {i // 6 + 1}", 4, "4G", "17m", ["uno", *work[i:i + 6]], ms) for i in range(0, len(work), 6)]
+    # The first job proves the setup; if it fails, the others stay held.
+    ids = []
+    for i in range(0, len(work), 6):
+        ids.append(ajs(f"searches {i // 6 + 1}", 4, "4G", "17m", ["uno", *work[i:i + 6]], ids[:1] or ms))
     print(len(work), "uno searches in", len(ids), "jobs;", *ms, *ids)
 
 
