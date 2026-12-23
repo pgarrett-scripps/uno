@@ -16,4 +16,9 @@ true ratio in them is below 1.2.
 On PXD028735, 12 v 12, 90-94% of the human calls are changes under 1.2-fold (median 1.07 to
 1.08). Averaging the four injections of each preparation lowers the human share from 34-38%
 to 15-17%; testing for a 1.2-fold change lowers it to 1-2%.
+Real changes under 1.2-fold are lost by design: treat asks whether a change is larger than
+1.2-fold, so a true 1.1-fold change is not reported however many runs support it.
+
+Frozen candidate (2026-12-23): moderated t with treat at 1.2-fold, on ratio abundance, with the
+injections of one preparation averaged. No other fold change or prior from here on.
 Nothing here ships without a frozen test on a dataset uno never used.
