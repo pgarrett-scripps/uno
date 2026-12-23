@@ -1,0 +1,72 @@
+{
+ "groups": {
+  "BAlpha": [
+   "Condition_B_Sample_Alpha_01",
+   "Condition_B_Sample_Alpha_02",
+   "Condition_B_Sample_Alpha_03",
+   "Condition_B_Sample_Alpha_04"
+  ],
+  "AAlpha": [
+   "Condition_A_Sample_Alpha_01",
+   "Condition_A_Sample_Alpha_02",
+   "Condition_A_Sample_Alpha_03",
+   "Condition_A_Sample_Alpha_04"
+  ],
+  "BBeta": [
+   "Condition_B_Sample_Beta_01",
+   "Condition_B_Sample_Beta_02",
+   "Condition_B_Sample_Beta_03",
+   "Condition_B_Sample_Beta_04"
+  ],
+  "ABeta": [
+   "Condition_A_Sample_Beta_01",
+   "Condition_A_Sample_Beta_02",
+   "Condition_A_Sample_Beta_03",
+   "Condition_A_Sample_Beta_04"
+  ],
+  "BGamma": [
+   "Condition_B_Sample_Gamma_01",
+   "Condition_B_Sample_Gamma_02",
+   "Condition_B_Sample_Gamma_03",
+   "Condition_B_Sample_Gamma_04"
+  ],
+  "AGamma": [
+   "Condition_A_Sample_Gamma_01",
+   "Condition_A_Sample_Gamma_02",
+   "Condition_A_Sample_Gamma_03",
+   "Condition_A_Sample_Gamma_04"
+  ]
+ },
+ "amounts": {
+  "ECOLI": {
+   "BAlpha": 4,
+   "AAlpha": 1,
+   "BBeta": 4,
+   "ABeta": 1,
+   "BGamma": 4,
+   "AGamma": 1
+  },
+  "YEAST": {
+   "BAlpha": 1,
+   "AAlpha": 2,
+   "BBeta": 1,
+   "ABeta": 2,
+   "BGamma": 1,
+   "AGamma": 2
+  }
+ },
+ "pairs": [
+  [
+   "BAlpha",
+   "AAlpha"
+  ],
+  [
+   "BBeta",
+   "ABeta"
+  ],
+  [
+   "BGamma",
+   "AGamma"
+  ]
+ ]
+}

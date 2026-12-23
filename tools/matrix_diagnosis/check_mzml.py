@@ -54,7 +54,9 @@ def damage(path):
                     p = f"unreadable ({type(e).__name__})"
                 if p:
                     name = re.search(rb'\bid="([^"]*)"', b)
-                    bad.append(f"{name[1].decode() if name else f'spectrum {n}'}: {p}")
+                    level = re.search(rb'accession="MS:1000511"[^>]*value="(\d+)"', b)
+                    level = f" MS{level[1].decode()}" if level else ""
+                    bad.append(f"{name[1].decode() if name else f'spectrum {n}'}{level}: {p}")
     if n != expected:
         bad.append(f"{n} spectra read, file declares {expected}")
     return n, bad

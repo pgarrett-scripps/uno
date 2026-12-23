@@ -1,0 +1,97 @@
+{
+ "groups": {
+  "A": [
+   "TechAE_A01",
+   "TechAE_A02",
+   "TechAE_A03",
+   "TechAE_A04",
+   "TechAE_A05"
+  ],
+  "B": [
+   "TechAE_B01",
+   "TechAE_B02",
+   "TechAE_B03",
+   "TechAE_B04",
+   "TechAE_B05"
+  ],
+  "C": [
+   "TechAE_C01",
+   "TechAE_C02",
+   "TechAE_C03",
+   "TechAE_C04",
+   "TechAE_C05"
+  ],
+  "D": [
+   "TechAE_D01",
+   "TechAE_D02",
+   "TechAE_D03",
+   "TechAE_D04",
+   "TechAE_D05"
+  ],
+  "E": [
+   "TechAE_E01",
+   "TechAE_E02",
+   "TechAE_E03",
+   "TechAE_E04",
+   "TechAE_E05"
+  ]
+ },
+ "amounts": {
+  "ECOLI": {
+   "A": 5,
+   "B": 7.5,
+   "C": 10,
+   "D": 15,
+   "E": 20
+  },
+  "YEAST": {
+   "A": 35,
+   "B": 32.5,
+   "C": 30,
+   "D": 25,
+   "E": 20
+  }
+ },
+ "pairs": [
+  [
+   "A",
+   "B"
+  ],
+  [
+   "A",
+   "C"
+  ],
+  [
+   "A",
+   "D"
+  ],
+  [
+   "A",
+   "E"
+  ],
+  [
+   "B",
+   "C"
+  ],
+  [
+   "B",
+   "D"
+  ],
+  [
+   "B",
+   "E"
+  ],
+  [
+   "C",
+   "D"
+  ],
+  [
+   "C",
+   "E"
+  ],
+  [
+   "D",
+   "E"
+  ]
+ ]
+}
