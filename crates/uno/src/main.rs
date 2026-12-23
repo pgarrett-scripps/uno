@@ -313,7 +313,10 @@ struct Cli {
     /// How `--out-abundance` combines a group's peptides. `sum` adds raw intensities.
     /// `ratio` (experimental) takes the median log ratio of shared peptides for each pair
     /// of runs, solves for the run levels and aligns runs on the most common level, so one
-    /// wrongly identified peptide cannot move a protein. Its values are normalized.
+    /// wrongly identified peptide moves a protein less. Its values are normalized and not
+    /// comparable with `sum`. In its one test (PXD028735, 4 against 4 runs, nominal 5% FDR)
+    /// the share of significant calls that were false fell from 41-42% to 8-11%: lower,
+    /// not controlled. See docs/matrix-input.md.
     #[arg(long, value_enum, default_value_t = AbundanceMethod::Sum)]
     abundance_method: AbundanceMethod,
 
