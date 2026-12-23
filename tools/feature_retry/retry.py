@@ -1,6 +1,7 @@
 """Second-hit retry (report A): drop features that disagree with their protein, try the next peptide.
 
   retry.py --selftest            checks on simulated data
+  retry.py --label-free          how many second candidates there are; reads no species
   retry.py --shuffle             whole evaluation with species labels permuted (code check)
   retry.py                       the evaluation
 
@@ -17,6 +18,11 @@ uno's ratio method. Fixed before any species result was seen (2026-12-23):
   9, other than its own peptide and group, whose peptide belongs to exactly one group with 3+
   kept features, the one with the lowest deviation. It is accepted if the feature meets that
   group's own limit; the profile there never contains the feature. Otherwise it stays dropped
+- uno's table holds one feature per peptide, and the retry keeps that: a candidate peptide that a
+  kept feature already quantifies is skipped and the next one is looked at; if two dropped
+  features want the same peptide, the lower deviation gets it and the other stays dropped. A
+  peptide whose own feature was dropped is free. So a retry can add a peptide to a protein but
+  never a second feature of one, and another charge state of a known peptide is not recovered
 - control: the same next-best candidates, permuted among the dropped features within fifths of
   deviation, so the peptides, groups and errors are alike but the pairing is random. Mean of 5 draws
 - one pass; species, conditions and ratios are not read before the evaluation
@@ -103,12 +109,21 @@ def refit(rows, next_best, rng=None):
         kept[g] = [r for r, k in zip(rows[g], mask) if k]
         dropped += [(g, r) for r, k in zip(rows[g], mask) if not k]
     profile = {g: K.rollup(np.array([x for _, _, x in r]))[0] for g, r in kept.items() if len(r) >= KEEP}
-    tries = []  # (dropped index, deviation, group, peptide)
+    taken = {(g[0], p) for g, r in kept.items() for _, p, _ in r}
+    tries, blocked = [], 0  # (dropped index, deviation, group, peptide)
     for i, (g, (f, pep, _)) in enumerate(dropped):
         for dev, peptide, target in next_best(f):
             if dev <= DEVIATION and peptide != pep and target != g and target in profile and np.isfinite(limit[target]):
+                if (target[0], peptide) in taken:
+                    blocked += 1
+                    continue
                 tries.append((i, dev, target, peptide))
                 break
+
+    best = {}
+    for t in sorted(tries, key=lambda t: (t[1], t[0])):
+        best.setdefault((t[2][0], t[3]), t)
+    collisions, tries = len(tries) - len(best), sorted(best.values())
 
     def attempt(pairs):
         out, landed = {g: list(r) for g, r in kept.items()}, defaultdict(int)
@@ -132,7 +147,7 @@ def refit(rows, next_best, rng=None):
                       if a != b and tries[b][2] != dropped[tries[a][0]][0]]
         control.append(attempt(pairs))
     n = sum(map(len, rows.values()))
-    return kept, attempt(tries), control, dict(features=n, dropped=len(dropped), retried=len(tries))
+    return kept, attempt(tries), control, dict(features=n, dropped=len(dropped), retried=len(tries), blocked=blocked, collisions=collisions, dropped_features={r[0] for _, r in dropped})
 
 
 def read_rows(key):
@@ -153,19 +168,20 @@ def read_rows(key):
 def candidates(key, wanted, groups, assign):
     """Matches of the wanted features: feature key -> sorted (deviation, peptide, group)."""
     member = {(k[0], p): k for k, ps in groups.items() for p in ps}
-    out, ids = defaultdict(list), defaultdict(set)
+    out, ids, seen = defaultdict(list), defaultdict(set), defaultdict(list)
     with gzip.open(DIR / f"{key}.candidates.tsv.gz", "rt") as fh:
         next(fh)
         for r in csv.reader(fh, delimiter="\t"):
             if r[0] == "feature" or (at := (r[1], r[2], r[3])) not in wanted:
                 continue
             ids[at].add(r[0])
+            seen[at].append((float(r[9]), r[4], r[5]))
             g = assign.get((r[5], r[4]))
             touch = {g} if g else {member[r[5], p] for p in r[6].split(";") if (r[5], p) in member}
             if len(touch) == 1:
                 out[at].append((float(r[9]), r[4], next(iter(touch))))
     twins = {k for k, v in ids.items() if len(v) > 1}  # two features printed alike: no retry
-    return {k: sorted(v) for k, v in out.items() if k not in twins}, len(twins), len(wanted - set(ids))
+    return {k: sorted(v) for k, v in out.items() if k not in twins}, len(twins), len(wanted - set(ids)), seen
 
 
 def dataset(rows, runs, design, amount, species):
@@ -210,7 +226,7 @@ def one_file(key, shuffle):
         diag = kind + key[len(kind):].replace("0", "")
         design = pickle.load(open(K.HERE / f"{diag}.pkl", "rb"))["design"]
         runs, rows, groups, assign, _ = read_rows(key)
-        cand, twins, missing = candidates(key, {f for r in rows.values() for f, _, _ in r}, groups, assign)
+        cand, twins, missing, _ = candidates(key, {f for r in rows.values() for f, _, _ in r}, groups, assign)
         kept, (retried, landed), control, n = refit(rows, lambda f: cand.get(f, []))
         _, moved, _, _, _ = read_rows(f"{key}.reassign")
         names = sorted({g[1] for r in (rows, moved) for g in r if g[0] == "0"})
@@ -222,7 +238,7 @@ def one_file(key, shuffle):
         arms = {"1 baseline": measure(base, AMOUNT[kind]), "2 drop only": measure(make(kept), AMOUNT[kind]),
                 "3 drop + retry": measure(make(retried), AMOUNT[kind]), "4 profile-reassign": measure(make(moved), AMOUNT[kind]),
                 "5 control, 5 draws": average([measure(make(c), AMOUNT[kind]) for c, _ in control])}
-        print(f"\n== {key}: {n['features']} features, {n['dropped']} dropped, {n['retried']} with a next-best candidate; {twins} ambiguous and {missing} unlisted features")
+        print(f"\n== {key}: {n['features']} features, {n['dropped']} dropped, {n['retried']} with a next-best candidate; {n['blocked']} candidates skipped and {n['collisions']} retries lost because the peptide was taken; {twins} ambiguous and {missing} unlisted features")
         for what, l in [("retry", landed), *[(f"control {i + 1}", c[1]) for i, c in enumerate(control)]]:
             t = [l.get((s, k), 0) for k in "01" for s in ("accepted", "tried")]
             print(f"  {what}: accepted on targets {t[0]}/{t[1]}, on decoys {t[2]}/{t[3]}")
@@ -232,6 +248,29 @@ def one_file(key, shuffle):
                   f" | treat 1.2: {t['human']:.4g}/{t['calls']:.4g} = {t['share']:.1%}, true {t['true']:.4g}"
                   f" | same-condition calls {m['splits'][0]:.4g}/{m['splits'][1]:.4g}, within-condition SD {m['spread']:.4f}")
     return arms, text.getvalue()
+
+
+def label_free(key):
+    """Second candidates of the dropped features and of all quantified features. No species."""
+    _, rows, groups, assign, _ = read_rows(key)
+    own = {f: p for r in rows.values() for f, p, _ in r}
+    cand, _, _, seen = candidates(key, set(own), groups, assign)
+    n = refit(rows, lambda f: cand.get(f, []))[3]
+    lines = [f"== {key}: {n['features']} features, {n['dropped']} dropped, {n['retried']} left for one retry"]
+    for name, fs in (("dropped features", n["dropped_features"]), ("all features", set(own))):
+        gate, near, tie, decoy = [], [], [], []
+        for f in sorted(fs):
+            other = sorted(x for x in seen.get(f, []) if x[1] != own[f])
+            gate.append(len(other))
+            close = [x for x in other if x[0] <= DEVIATION]
+            near.append(len(close))
+            if close:
+                tie.append(sum(x[0] <= close[0][0] + 1 for x in close))
+                decoy.append(close[0][2] == "1")
+        q = lambda x: "/".join(f"{v:.0f}" for v in np.percentile(x, [25, 50, 75]))  # noqa: E731
+        lines.append(f"  {name}: any second candidate inside the gate {np.mean(np.array(gate) > 0):.1%}, with deviation up to {DEVIATION:.0f} {np.mean(np.array(near) > 0):.1%}; "
+                     f"number (quartiles) {q(gate)} and {q(near)}; within 1 of the next-best {q(tie)}; next-best is a decoy {np.mean(decoy):.1%}")
+    return "\n".join(lines)
 
 
 def beats(a, b):
@@ -258,16 +297,24 @@ def selftest():
             truth[f] = other if wrong else g
             rows[g].append((f, f"{g[1]}_{j}", P[truth[f]] + rng.normal(0, 0.1, 12)))
             right = wrong and rng.random() < 0.5
-            table[f] = [(rng.random() * 9, "x", other if right else names[rng.integers(60)])]
+            table[f] = [(rng.random() * 9, f"x{g[1]}_{j}", other if right else names[rng.integers(60)])]
     kept, (retried, landed), control, n = refit(dict(rows), lambda f: table[f])
     bad = {f for f, o in truth.items() if o != f[0]}
     out = {f for r in rows.values() for f, _, _ in r} - {f for r in kept.values() for f, _, _ in r}
-    good = sum(truth[f] == g for g, r in retried.items() for f, p, _ in r if p == "x")
+    good = sum(truth[f] == g for g, r in retried.items() for f, p, _ in r if p[0] == "x")
     print(f"planted wrong features {len(bad)}, dropped {len(out)} of which wrong {len(out & bad)}; retry accepted {sum(v for k, v in landed.items() if k[0] == 'accepted')}, to the true owner {good}")
     print("control accepted", [sum(v for k, v in c[1].items() if k[0] == "accepted") for c in control])
     assert len(out & bad) >= 0.9 * len(bad) and good >= 0.3 * len(bad)
     fs = [f for r in retried.values() for f, _, _ in r]
     assert len(fs) == len(set(fs)), "one feature, one peptide"
+    # One feature per peptide: a taken peptide is skipped, a contested one goes to the closer match.
+    a = names[0]
+    lost = [f for g, r in rows.items() for f, _, _ in r if f not in {f for r in kept.values() for f, _, _ in r}][:2]
+    held = kept[a][0][1]
+    n = refit(dict(rows), lambda f: [(1.0, held, a)] if f in lost else [])[3]
+    assert n["retried"] == 0 and n["blocked"] == sum(f[0] != a for f in lost)
+    n = refit(dict(rows), lambda f: [(1.0 + lost.index(f), "new", names[-1])] if f in lost else [])[3]
+    assert (n["retried"], n["collisions"]) == (1, 1), n
     print("self-test passed")
 
 
@@ -275,10 +322,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shuffle", action="store_true")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--label-free", action="store_true")
     ap.add_argument("--files", nargs="+", default=FILES)
     a = ap.parse_args()
     if a.selftest:
         return selftest()
+    if a.label_free:
+        with ProcessPoolExecutor(3) as pool:
+            print(*pool.map(label_free, a.files), sep="\n")
+        return
     wins = defaultdict(int)
     with ProcessPoolExecutor(3) as pool:
         for key, (arms, text) in zip(a.files, pool.map(one_file, a.files, [a.shuffle] * len(a.files))):
