@@ -2,6 +2,7 @@
 """Run the frozen confirmation (confirmation.md) in resumable stages.
 
   confirm_run.py submit          queue extraction, alignment and searches through ajs
+  confirm_run.py check           refuse damaged mzML (extract runs it first if needed)
   confirm_run.py extract N | align | search SEED    one stage (called by the queue)
 
 Reads the archived binaries, settings and mzML; writes only under experiments/confirm."""
@@ -10,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -43,6 +45,21 @@ def run(name, cmd, done, ratio=None):
     done.write_text("ok\n")
 
 
+def check():
+    """Stop if any spectrum of the 24 files is empty, unordered in m/z, unreadable or above 1e13."""
+    import check_mzml
+    done = OUT / "done/check"
+    if done.exists():
+        return
+    with ProcessPoolExecutor(int(os.environ.get("AJS_CPU", "4"))) as pool:
+        found = dict(zip(MZML, pool.map(check_mzml.damage, MZML)))
+    for f, (n, bad) in found.items():
+        print(f"{f.name}: {n} spectra, {len(bad)} damaged", *bad[:20], sep="\n  " if bad else "", flush=True)
+    if len(found) != 24 or any(bad or not n for n, bad in found.values()):
+        sys.exit("DAMAGED INPUT: nothing extracted; tell the lead")
+    done.write_text("ok\n")
+
+
 def submit():
     assert len(MZML) == 24 and UNO.exists()
     (OUT / "logs").mkdir(exist_ok=True)
@@ -68,7 +85,10 @@ def main(stage, *arg):
     if stage == "submit":
         return submit()
     done = OUT / "done"
-    if stage == "extract":
+    if stage == "check":
+        check()
+    elif stage == "extract":
+        check()
         for f in MZML[int(arg[0])::4]:
             run(f"extract_{f.stem}", [ARCHIVE / "bin/koth_ff", f, "--config", ARCHIVE / "config/detection.toml",
                 "--output", OUT / "features", "--threads", "8"], done / f"extract_{f.stem}")

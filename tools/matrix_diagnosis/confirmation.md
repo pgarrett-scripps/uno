@@ -29,6 +29,9 @@ Runs that the shared features cannot link to a group's largest linked set are mi
 Reported, not judged: 12 v 12, each species, each contrast, each seed, the absolute human
 share (a lower bound on the false discovery proportion), groups without a value.
 Species: groups whose members are all from one species; mixed groups are left out.
+Input check, added 2026-12-23 before extraction: check_mzml.py must find no damaged spectrum in
+any of the 24 mzML files (empty, m/z out of order, unreadable, or intensity above 1e13). Any hit
+stops the run.
 One run. No other rollup, offset or threshold afterwards.
 
 Prior use:
