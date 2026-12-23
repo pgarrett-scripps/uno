@@ -178,13 +178,14 @@ mod rt_command_tests {
     }
 }
 
-/// uno — MS1-only protein identification over a single-run biosaur2 feature file.
+/// How `--out-abundance` combines the peptides of a protein group.
 #[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
 enum AbundanceMethod {
     Sum,
     Ratio,
 }
 
+/// uno — MS1-only protein identification over a single-run biosaur2 feature file.
 #[derive(Parser, Debug)]
 #[command(
     name = "uno",
