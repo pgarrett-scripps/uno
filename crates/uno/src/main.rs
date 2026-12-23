@@ -178,13 +178,15 @@ mod rt_command_tests {
     }
 }
 
-/// uno — MS1-only protein identification over a single-run biosaur2 feature file.
-#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+/// How `--out-abundance` combines the peptides of a protein group.
+#[derive(clap::ValueEnum, serde::Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
 enum AbundanceMethod {
     Sum,
     Ratio,
 }
 
+/// uno — MS1-only protein identification over a single-run biosaur2 feature file.
 #[derive(Parser, Debug)]
 #[command(
     name = "uno",
@@ -304,20 +306,22 @@ struct Cli {
 
     /// Write the protein-group × sample abundance matrix to TSV (`--matrix` only):
     /// one row per confident protein group, its indistinguishable members, and its
-    /// summed intensity in each run. Optional protein-level rollup on top of the
-    /// precursor `--out-lfq`. Normalization, differential testing, and
-    /// interpretation are the job of downstream stats tools.
+    /// abundance in each run (see `--abundance-method`). Optional protein-level rollup on
+    /// top of the precursor `--out-lfq`. Differential testing and interpretation are the
+    /// job of downstream stats tools.
     #[arg(long)]
     out_abundance: Option<PathBuf>,
 
-    /// How `--out-abundance` combines a group's peptides. `sum` adds raw intensities.
-    /// `ratio` (experimental) takes the median log ratio of shared peptides for each pair
-    /// of runs, solves for the run levels and aligns runs on the most common level, so one
-    /// wrongly identified peptide moves a protein less. Its values are normalized and not
-    /// comparable with `sum`. In its one test (PXD028735, 4 against 4 runs, nominal 5% FDR)
-    /// the share of significant calls that were false fell from 41-42% to 8-11%: lower,
-    /// not controlled. See docs/matrix-input.md.
-    #[arg(long, value_enum, default_value_t = AbundanceMethod::Sum)]
+    /// How `--out-abundance` combines a group's peptides. `ratio`, the default, takes the
+    /// median log ratio of shared peptides for each pair of runs, solves for the run levels
+    /// and aligns runs on the most common level, so one wrongly identified peptide moves a
+    /// protein less. Its values are normalized: do not normalize them again or compare them
+    /// with `sum`. `sum` adds raw intensities and gives the values of uno 0.1.0. Input in
+    /// which no two runs can be compared, such as a single run, always uses `sum`. In its
+    /// one test (PXD028735, 4 against 4 runs, nominal 5% FDR) `ratio` lowered the share of
+    /// significant calls that were false from 41-42% to 8-11%; it does not control it. See
+    /// docs/matrix-input.md.
+    #[arg(long, value_enum, default_value_t = AbundanceMethod::Ratio)]
     abundance_method: AbundanceMethod,
 
     /// Before building the abundance matrix, re-route VARYING features to the
@@ -435,7 +439,13 @@ fn main() -> Result<()> {
 
     if let Some(out) = &cli.matrix_batch_out {
         search_batch(&cli, &config, out)?;
-        return write_manifest(&cli, &config, None, &[], &out.join("run"));
+        return write_manifest(
+            &cli,
+            &config,
+            None,
+            &SearchRecord::default(),
+            &out.join("run"),
+        );
     }
 
     let matrix_min_runs = cli
@@ -527,7 +537,7 @@ fn main() -> Result<()> {
     );
 
     let models = load_models(&cli)?;
-    let passes = search_loaded(&cli, &config, &matrix, &db, &models, None)?;
+    let record = search_loaded(&cli, &config, &matrix, &db, &models, None)?;
     if cli.dump_candidate_peptides.is_some() {
         return Ok(());
     }
@@ -545,7 +555,7 @@ fn main() -> Result<()> {
         Some(output) => {
             let min_runs =
                 (cli.matrix.is_some() || cli.matrix_long.is_some()).then_some(matrix_min_runs);
-            write_manifest(&cli, &config, min_runs, &passes, output)
+            write_manifest(&cli, &config, min_runs, &record, output)
         }
         None => Ok(()),
     }
@@ -564,7 +574,7 @@ fn write_manifest(
     cli: &Cli,
     config: &Config,
     matrix_min_runs: Option<u32>,
-    passes: &[uno_core::consensus::PassSummary],
+    record: &SearchRecord,
     output: &std::path::Path,
 ) -> Result<()> {
     let mut inputs = serde_json::Map::new();
@@ -598,7 +608,8 @@ fn write_manifest(
             },
             "effective_config": config,
             "koth_config_toml": koth,
-            "consensus_passes": passes,
+            "consensus_passes": record.passes,
+            "abundance_method_used": record.abundance_used,
             "matrix_min_runs": matrix_min_runs,
             "rt_source": if cli.rt_library.is_some() { "library" }
                 else if cli.rt_model.is_some() { "custom model" } else { "bundled" },
@@ -680,6 +691,15 @@ fn load_models(cli: &Cli) -> Result<Models> {
     })
 }
 
+/// What a finished search did, for the run manifest.
+#[derive(Default)]
+struct SearchRecord {
+    passes: Vec<uno_core::consensus::PassSummary>,
+    /// Method behind the abundance table, if one was written. `Sum` although `ratio` was
+    /// asked for when no two runs could be compared.
+    abundance_used: Option<AbundanceMethod>,
+}
+
 fn search_loaded(
     cli: &Cli,
     config: &Config,
@@ -687,7 +707,7 @@ fn search_loaded(
     db: &PeptideDb,
     models: &Models,
     dir: Option<&std::path::Path>,
-) -> Result<Vec<uno_core::consensus::PassSummary>> {
+) -> Result<SearchRecord> {
     let out_proteins = dir
         .map(|p| p.join("proteins.tsv"))
         .or_else(|| cli.out_proteins.clone());
@@ -732,7 +752,7 @@ fn search_loaded(
             seen.len(),
             path.display()
         );
-        return Ok(Vec::new());
+        return Ok(SearchRecord::default());
     }
 
     let t = Instant::now();
@@ -866,8 +886,9 @@ fn search_loaded(
 
     // Multi-sample quant. Correct the peptide→feature assignment (feature
     // competition + optional profile reassignment), then emit the precursor LFQ
-    // matrix and/or the protein-group rollup. Both are raw intensities: no design,
-    // no differential testing — that's downstream stats' job.
+    // matrix (raw intensities) and/or the protein-group rollup. No design, no
+    // differential testing: that's downstream stats' job.
+    let mut abundance_used = None;
     if out_lfq.is_some() || out_abundance.is_some() {
         use std::io::Write;
         // Feature-level competition (parsimony): one feature quantifies for only
@@ -967,6 +988,7 @@ fn search_loaded(
                 uno_core::group::build_groups(db, &quant_peptides, &id_confident);
             let members = uno_core::group::members_by_leading(&groups);
             let n_runs = matrix.run_names.len();
+            abundance_used = Some(cli.abundance_method);
             let ab = match cli.abundance_method {
                 AbundanceMethod::Sum => {
                     uno_core::quant::group_abundance(matrix, &quant_peptides, &pep_group, n_runs)
@@ -978,7 +1000,12 @@ fn search_loaded(
                         &pep_group,
                         n_runs,
                     );
-                    log::info!("ratio abundance: log2 run offsets removed {offsets:.3?}");
+                    if let Some(offsets) = offsets {
+                        log::info!("ratio abundance: log2 run offsets removed {offsets:.3?}; values are normalized, --abundance-method sum gives summed intensities");
+                    } else {
+                        log::warn!("protein abundance: no two runs can be compared, so values are summed intensities (sum), not ratio");
+                        abundance_used = Some(AbundanceMethod::Sum);
+                    }
                     ab
                 }
             };
@@ -1006,7 +1033,10 @@ fn search_loaded(
         }
     }
 
-    Ok(result.passes)
+    Ok(SearchRecord {
+        passes: result.passes,
+        abundance_used,
+    })
 }
 
 #[cfg(test)]
@@ -1022,6 +1052,19 @@ mod seed_config_tests {
             serde_json::to_value(example).unwrap(),
             serde_json::to_value(Config::default()).unwrap()
         );
+    }
+
+    #[test]
+    fn abundance_defaults_to_ratio_and_sum_stays_available() {
+        let method = |extra: &[&str]| {
+            let args = ["uno", "--features", "run.tsv", "--fasta", "db.fasta"];
+            Cli::try_parse_from(args.iter().chain(extra))
+                .unwrap()
+                .abundance_method
+        };
+        assert_eq!(method(&[]), AbundanceMethod::Ratio);
+        assert_eq!(method(&["--abundance-method", "sum"]), AbundanceMethod::Sum);
+        assert_eq!(serde_json::to_value(AbundanceMethod::Sum).unwrap(), "sum");
     }
 
     #[test]
@@ -1100,7 +1143,7 @@ fn search_batch(cli: &Cli, config: &Config, out: &std::path::Path) -> Result<()>
             let matrix = bundle.load_run(r.run_id)?;
             let dir = out.join(format!("run{:03}", r.run_id));
             std::fs::create_dir_all(&dir)?;
-            let passes = search_loaded(cli, config, &matrix, &db, &models, Some(&dir))?;
+            let record = search_loaded(cli, config, &matrix, &db, &models, Some(&dir))?;
             let mut reader = csv::ReaderBuilder::new()
                 .delimiter(b'\t')
                 .from_path(dir.join("proteins.tsv"))?;
@@ -1117,7 +1160,7 @@ fn search_batch(cli: &Cli, config: &Config, out: &std::path::Path) -> Result<()>
                     }
                 }
             }
-            runs.push(serde_json::json!({"run_id":r.run_id,"name":r.name,"seconds":started.elapsed().as_secs_f64(),"n_features":matrix.len(),"consensus_passes":passes,"directory":dir}));
+            runs.push(serde_json::json!({"run_id":r.run_id,"name":r.name,"seconds":started.elapsed().as_secs_f64(),"n_features":matrix.len(),"consensus_passes":record.passes,"abundance_method_used":record.abundance_used,"directory":dir}));
         }
         Ok(())
     })?;

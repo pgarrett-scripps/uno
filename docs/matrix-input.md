@@ -77,17 +77,23 @@ support are checked on import. A changed bundle must have a new manifest.
 
 ## Protein abundance
 
-`--out-abundance` sums each protein group's peptide intensities by default. A sum
+`--out-abundance` compares runs through peptide ratios (`--abundance-method ratio`, the
+default). For each pair of runs it takes the median log2 ratio of the group's features
+seen in both, and solves for the run levels by least squares. Two runs are compared if
+they share two features, or one in a group with a single feature. Runs are then aligned
+on the half-sample mode of the levels over all reported groups. A summed intensity
 follows its most intense peptide, so one feature with a wrong peptide identity can move
-the whole group. `--abundance-method ratio` (experimental) instead takes, for each pair
-of runs, the median log2 ratio of the group's features seen in both, and solves for the
-run levels by least squares. Two runs are compared if they share two features, or one in
-a group with a single feature. Runs are then aligned on the half-sample mode of the
-levels over all reported groups.
+the whole group; a median ratio moves less.
 
-The output has the same columns. Values are normalized across runs, and each group keeps
-its total summed intensity, so they are not comparable with `sum` values. A run that
-shares too few features with the others is 0.
+Values are already normalized across runs: do not normalize them again. Each group keeps
+its total summed intensity. A run that shares too few features with the others is 0,
+uno's missing value.
+
+`--abundance-method sum` adds the raw intensities of the group's peptides, as uno 0.1.0
+did. **Abundance tables from `ratio` and `sum`, and so from this version and 0.1.0, are
+not comparable.** When no two runs can be compared, as with a single run or
+`--matrix-batch-out`, uno writes sums and says so in the log. The run manifest records
+the method behind the table as `abundance_method_used` (`batch_manifest.json` for a batch).
 
 The method was developed on IonStar and PXD007683 and then tested once, with everything
 fixed beforehand, on PXD028735 (Orbitrap DDA, 24 runs, constant human proteins with yeast

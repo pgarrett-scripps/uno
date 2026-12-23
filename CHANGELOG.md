@@ -7,10 +7,13 @@
   the RT-fit, cross-validation and classifier seeds, and report one protein list
   from the mean binomial scores with target-decoy pair competition and the usual
   q-value. The run manifest lists each pass. With 1 the output is unchanged.
-- Add `--abundance-method ratio` (experimental) for `--out-abundance`: protein
-  abundance from median pairwise peptide ratios between runs, aligned on the most
-  common level across proteins. It lowers false changes but does not control them; see
-  the test in `docs/matrix-input.md`. The default, `sum`, is unchanged.
+- **Changed default:** `--out-abundance` now writes ratio-based abundances (median
+  pairwise peptide ratios between runs, aligned on the most common level across
+  proteins) instead of summed intensities. The values are normalized and not comparable
+  with those of 0.1.0. `--abundance-method sum` gives the previous values. Input in which
+  no two runs can be compared, such as a single run, still gets sums. The run manifest
+  records the method used. `ratio` lowers false changes but does not control them; see
+  the test in `docs/matrix-input.md`. Protein, peptide and precursor tables are unchanged.
 - LightGBM is now an optional cargo feature, `lightgbm`, off by default. The
   default build links no prebuilt library and gives unchanged results. Setting
   `UNO_ML_LIGHTGBM` in a build without the feature is an error, where it would
