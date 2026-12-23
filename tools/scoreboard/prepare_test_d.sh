@@ -7,6 +7,9 @@ IMG=quay.io/biocontainers/thermorawfileparser:1.4.5--ha8f3691_0
 for b in "$@"; do
   case $b in *_500pg_*) echo "REFUSED $b"; exit 1;; esac
   if [ ! -s "$D/mzML/$b.mzML" ]; then
+    # The disk is shared: never start a conversion that could leave under 50 GB free.
+    free=$(df -BG --output=avail "$D" | tail -1 | tr -dc 0-9)
+    [ "$free" -ge 54 ] || { echo "FAIL disk: only $free GB free, $b not converted"; exit 1; }
     t=$(mktemp -d "$D/tmp.XXXX")
     docker run --rm --network none --user "$(id -u):$(id -g)" -v "$HOME/Data/PXD066701_Astral/raw":/in:ro -v "$t":/out $IMG \
       ThermoRawFileParser -i "/in/$b.raw" -o /out -f 2 > "$D/logs/$b.convert.log" 2>&1 \
