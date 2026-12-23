@@ -9,13 +9,14 @@ use std::path::PathBuf;
 /// binary can emit `rustc-link-arg` for it. So the final rpath has to be set
 /// here, in the `uno` bin crate's own build script.
 ///
-/// The directory comes from the sys crate's `links = "lightgbm"` metadata, so
+/// Only a build with the `lightgbm` feature links it. The directory comes from the sys crate's `links = "lightgbm"` metadata, so
 /// it is right both in this workspace and when built from crates.io (where the
 /// two crates are unpacked in separate registry directories).
 fn main() {
-    let vendor_dir = env::var_os("DEP_LIGHTGBM_VENDOR_DIR")
-        .map(PathBuf::from)
-        .expect("uno-ms-lightgbm-sys did not report its vendor directory");
+    println!("cargo:rerun-if-changed=build.rs");
+    let Some(vendor_dir) = env::var_os("DEP_LIGHTGBM_VENDOR_DIR").map(PathBuf::from) else {
+        return;
+    };
     let vendor_dir = std::fs::canonicalize(&vendor_dir).unwrap_or(vendor_dir);
     println!("cargo:rustc-link-arg=-Wl,-rpath,{}", vendor_dir.display());
 }

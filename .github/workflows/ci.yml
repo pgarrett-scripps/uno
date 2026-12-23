@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, next, "feat/**"]
   pull_request:
   workflow_call:
 
@@ -19,8 +19,8 @@ env:
   # No debuginfo: smaller objects, faster codegen and link, smaller cache.
   CARGO_PROFILE_DEV_DEBUG: 0
 
-# Linux x86_64 only: uno-ms-lightgbm-sys links a vendored prebuilt
-# lib_lightgbm.so (manylinux x86_64).
+# The default build is pure Rust and is tested on Linux, macOS and Windows. The
+# `lightgbm` feature links a prebuilt Linux x86_64 library and is tested there only.
 jobs:
   metadata:
     name: Citation checks
@@ -46,17 +46,43 @@ jobs:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets --locked --features uno-ms/lightgbm -- -D warnings
       - run: cargo check -p uno-ms --locked --no-default-features
 
   test:
-    name: Test
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.1
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+      - run: cargo build --locked --bin uno
+      - name: Default binary runs and links no LightGBM
+        shell: bash
+        run: |
+          target/debug/uno --version
+          case "$RUNNER_OS" in
+            Linux) libs=$(ldd target/debug/uno) ;;
+            macOS) libs=$(otool -L target/debug/uno) ;;
+            Windows) libs=$(cargo tree --locked -p uno-ms -e normal) ;;
+          esac
+          echo "$libs"
+          if grep -qi lightgbm <<< "$libs"; then exit 1; fi
+
+  lightgbm:
+    name: Test with LightGBM
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.97.1
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --features uno-ms/lightgbm
 
   package:
     name: Package contents

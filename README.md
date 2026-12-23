@@ -30,9 +30,8 @@ two-condition contrast.
 The published command is `uno`; the crate is `uno-ms` (the `uno` name on
 crates.io belongs to an unrelated crate).
 
-**Platform: Linux x86_64 only.** The classifier backend links a vendored,
-prebuilt `lib_lightgbm.so` (LightGBM 4.6.0, from the manylinux PyPI wheel),
-and no other platform is built or tested.
+The default build is pure Rust and is tested on Linux, macOS and Windows. The
+0.1.0 release below is Linux x86_64 only.
 
 Prebuilt binary (no Rust toolchain needed):
 
@@ -42,8 +41,8 @@ tar xzf uno-linux-x86_64.tar.gz
 ./uno-linux-x86_64/uno --version
 ```
 
-The archive holds `uno` and `lib_lightgbm.so` side by side; keep them in the
-same directory.
+The 0.1.0 archive holds `uno` and `lib_lightgbm.so` side by side; keep them in
+the same directory.
 
 From crates.io (Rust 1.97 or newer):
 
@@ -62,6 +61,10 @@ cargo build --release   # binary at target/release/uno
 Thermo `.raw` input is the `thermo` feature, on by default, through koth-ms's
 pure-Rust reader (no .NET runtime). `cargo install uno-ms --no-default-features`
 drops it; mzML and Bruker `.d` need no feature.
+
+The `lightgbm` feature, off by default and Linux x86_64 only, adds LightGBM as an
+alternative classifier. It links a vendored, prebuilt `lib_lightgbm.so` (LightGBM
+4.6.0, from the manylinux PyPI wheel).
 
 ## Quick start
 
@@ -104,15 +107,25 @@ is a pure function of input and seed. `uno --help` lists every flag.
 | Peptides | `--out-peptides` | `peptide`, `decoy`, `proteins`, `charge`, `mass`, `rt`, one intensity column per run (matrix input) |
 | Peptide scores | `--out-peptide-scores` | `peptide`, `decoy`, `proteins`, `feature_idx`, `ml`, `deviation`, `rank_fraction`, `in_ensemble`, `ml_selected`, ... (read by `uno quant`) |
 | Precursor matrix | `--out-lfq` | one row per peptide and charge with its intensity in each run (`--matrix` only) |
-| Protein abundance | `--out-abundance` | one row per protein group with its summed intensity per run (`--matrix` only) |
+| Protein abundance | `--out-abundance` | one row per protein group with its summed intensity per run (`--matrix` only); `--abundance-method ratio` is an experimental alternative with fewer false changes, which it reduces but does not control ([test](docs/matrix-input.md#protein-abundance)) |
 | Quant evidence | `--out-quant-evidence` | single-run target and decoy MS1 evidence for `uno quant` |
 
 Targets and decoys are both written; filter on `decoy = 0` and `q_value`.
 
+`scoring.consensus_passes = 3` runs the scoring stage three times with different seeds
+and reports one list from the mean scores, for about twice the CPU time. It is off by
+default. On 17 Orbitrap Astral HeLa runs held out for the purpose (2 to 50 ng, one
+study), the 1% protein list was 22% longer (95% interval 14 to 26%) and its entrapment
+estimate of the error rate was 0.5%, against 0.4% with one pass. An earlier test on 18
+held-out 5-minute HeLa gradients did not pass: the list was only 3% longer, and the
+estimated error at 1 to 10 ng was 1.8%, as it was with one pass (1.9%). It is not worth
+using there.
+
 With `scoring.consensus_passes` above 1, `binomial_score`, `coverage` and
 `observed_peptides` are means over the scoring passes (0 where a pass did not list the
 protein; `observed_peptides` is rounded), so `observed_peptides` is not a count of
-distinct peptides and can be 0 for a protein seen in a minority of passes. Protein
+distinct peptides and can be 0 for a protein seen in a minority of passes.
+`mean_rt_diff` averages only the passes that listed the protein. Protein
 groups use peptides reported by more than half of the passes; a protein with none uses
 the peptides of the pass that scored it highest. Only the protein list has been
 validated with several passes, not the quantification outputs.
@@ -163,7 +176,8 @@ defaults with comments. The keys that matter most:
 - `matching.ppm_tolerance = 10.0` and `matching.isotope_offsets = [-1, 0, 1]`.
 - `scoring.top_k = 50`: candidate peptides kept per feature before scoring.
 - `scoring.ml_rescore = true`: the gradient-boosted-tree rescorer
-  (pure-Rust sequoia-boost by default; `UNO_ML_LIGHTGBM=1` selects LightGBM).
+  (pure-Rust sequoia-boost; a Linux build with `--features lightgbm` can use
+  LightGBM instead by setting `UNO_ML_LIGHTGBM=1`).
 - `scoring.seed`, `digest.decoy_seed` and the per-stage `rt_seed`, `cv_seed`,
   `classifier_seed` overrides; `--seed` sets the first two together.
 - A `[koth]` table overrides the bundled feature-finder profile for `--raw`.

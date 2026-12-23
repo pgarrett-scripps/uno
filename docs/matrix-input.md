@@ -75,6 +75,37 @@ rows, quantities, calibration and feature tie-breaking unchanged.
 The manifest and table hashes, row identities, primary/seed links and distinct-run
 support are checked on import. A changed bundle must have a new manifest.
 
+## Protein abundance
+
+`--out-abundance` sums each protein group's peptide intensities by default. A sum
+follows its most intense peptide, so one feature with a wrong peptide identity can move
+the whole group. `--abundance-method ratio` (experimental) instead takes, for each pair
+of runs, the median log2 ratio of the group's features seen in both, and solves for the
+run levels by least squares. Two runs are compared if they share two features, or one in
+a group with a single feature. Runs are then aligned on the half-sample mode of the
+levels over all reported groups.
+
+The output has the same columns. Values are normalized across runs, and each group keeps
+its total summed intensity, so they are not comparable with `sum` values. A run that
+shares too few features with the others is 0.
+
+The method was developed on IonStar and PXD007683 and then tested once, with everything
+fixed beforehand, on PXD028735 (Orbitrap DDA, 24 runs, constant human proteins with yeast
+and *E. coli* at known ratios). Significant changes were called at a nominal 5% false
+discovery rate, after median normalization for `sum` and without further normalization
+for `ratio`. Ranges are over three search seeds:
+
+| Human share of significant calls | `sum` | `ratio` |
+|---|---|---|
+| 4 against 4 runs, three contrasts pooled | 41-42% | 8-11% |
+| 12 against 12 runs | 62-63% | 34-38% |
+
+Human proteins do not change in this dataset, so these calls are false. `ratio` lowers
+the number of false calls; it does not control them at the nominal rate. It also found
+more true changes (998-1131 against 895-982), all of the gain in yeast and none in
+*E. coli*. The dataset was new to uno but had been used before to evaluate koth, which
+produces the input matrix.
+
 ## Existing wide matrices
 
 ```sh

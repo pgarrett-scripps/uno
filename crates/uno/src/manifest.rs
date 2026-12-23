@@ -20,6 +20,24 @@ pub fn uno_env(vars: impl Iterator<Item = (String, String)>) -> BTreeMap<String,
     vars.filter(|(k, _)| k.starts_with("UNO_")).collect()
 }
 
+/// UNO_* variables uno still reads.
+const KNOWN_ENV: [&str; 5] = [
+    "UNO_RT_CACHE",
+    "UNO_RT_CACHE_DIR",
+    "UNO_IM_CACHE",
+    "UNO_IM_CACHE_DIR",
+    "UNO_ML_LIGHTGBM",
+];
+
+/// Names that are set but have no effect, so that an old script which tuned a removed
+/// experiment is told instead of silently getting the default search.
+pub fn unread_env(env: &BTreeMap<String, String>) -> Vec<&str> {
+    env.keys()
+        .map(String::as_str)
+        .filter(|k| !KNOWN_ENV.contains(k))
+        .collect()
+}
+
 fn hash_file(path: &Path) -> Result<(u64, String)> {
     let mut file =
         std::fs::File::open(path).with_context(|| format!("hashing {}", path.display()))?;
@@ -114,6 +132,13 @@ mod tests {
         let env = uno_env(vars.iter().map(|(k, v)| (k.to_string(), v.to_string())));
         assert_eq!(env.len(), 1);
         assert_eq!(env["UNO_SMOOTH"], "0");
+    }
+
+    #[test]
+    fn unread_variables_are_named_and_live_ones_are_not() {
+        let vars = ["UNO_ENS_HI", "UNO_RT_CACHE", "UNO_ML_LIGHTGBM"];
+        let env = uno_env(vars.iter().map(|k| (k.to_string(), "1".to_string())));
+        assert_eq!(unread_env(&env), ["UNO_ENS_HI"]);
     }
 
     #[test]

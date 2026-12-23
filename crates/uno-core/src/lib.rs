@@ -25,6 +25,7 @@ pub mod im;
 mod im_cache;
 pub mod input;
 pub mod joint;
+pub mod lightgbm;
 pub mod long_input;
 pub mod mass;
 pub mod matching;

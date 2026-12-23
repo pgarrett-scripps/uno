@@ -179,6 +179,12 @@ mod rt_command_tests {
 }
 
 /// uno — MS1-only protein identification over a single-run biosaur2 feature file.
+#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+enum AbundanceMethod {
+    Sum,
+    Ratio,
+}
+
 #[derive(Parser, Debug)]
 #[command(
     name = "uno",
@@ -304,6 +310,16 @@ struct Cli {
     #[arg(long)]
     out_abundance: Option<PathBuf>,
 
+    /// How `--out-abundance` combines a group's peptides. `sum` adds raw intensities.
+    /// `ratio` (experimental) takes the median log ratio of shared peptides for each pair
+    /// of runs, solves for the run levels and aligns runs on the most common level, so one
+    /// wrongly identified peptide moves a protein less. Its values are normalized and not
+    /// comparable with `sum`. In its one test (PXD028735, 4 against 4 runs, nominal 5% FDR)
+    /// the share of significant calls that were false fell from 41-42% to 8-11%: lower,
+    /// not controlled. See docs/matrix-input.md.
+    #[arg(long, value_enum, default_value_t = AbundanceMethod::Sum)]
+    abundance_method: AbundanceMethod,
+
     /// Before building the abundance matrix, re-route VARYING features to the
     /// protein whose across-sample profile they best correlate with (profile-guided
     /// reassignment). Uses the quant pattern to fix mass+RT ties the ID stage
@@ -337,6 +353,23 @@ struct Config {
     koth: Option<koth_ms::config::KothConfig>,
 }
 
+/// Config keys that are set but that nothing reads: some of `[scoring]`, all of `[protein]`.
+fn unused_keys(config: &toml::Table) -> Vec<String> {
+    let keys = |section: &str| -> Vec<String> {
+        config
+            .get(section)
+            .and_then(toml::Value::as_table)
+            .map(|t| t.keys().cloned().collect())
+            .unwrap_or_default()
+    };
+    let scoring = keys("scoring")
+        .into_iter()
+        .filter(|k| uno_core::score::UNUSED_SCORING_KEYS.contains(&k.as_str()))
+        .map(|k| format!("scoring.{k}"));
+    let protein = keys("protein").into_iter().map(|k| format!("protein.{k}"));
+    scoring.chain(protein).collect()
+}
+
 impl Config {
     fn apply_cli_seed(&mut self, seed: Option<u64>) {
         if let Some(seed) = seed {
@@ -357,10 +390,15 @@ fn main() -> Result<()> {
         Some(p) => {
             let s =
                 std::fs::read_to_string(p).with_context(|| format!("reading {}", p.display()))?;
+            let table = s.parse::<toml::Table>().context("parsing config")?;
+            for key in unused_keys(&table) {
+                log::warn!("config key {key} has no effect and will be removed in a later release");
+            }
             toml::from_str(&s).with_context(|| "parsing config")?
         }
         None => Config::default(),
     };
+    config.scoring.validate().map_err(anyhow::Error::msg)?;
     config.apply_cli_seed(cli.seed);
     if config.scoring.consensus_passes > 1 {
         anyhow::ensure!(
@@ -381,6 +419,15 @@ fn main() -> Result<()> {
                 "scoring.consensus_passes has been validated for the protein list only, not for quantification outputs"
             );
         }
+    }
+    if std::env::var_os("UNO_ML_LIGHTGBM").is_some() && !uno_core::lightgbm::AVAILABLE {
+        anyhow::bail!(
+            "UNO_ML_LIGHTGBM is set, but this uno was built without LightGBM; rebuild on Linux \
+             x86_64 with `--features lightgbm`, or unset it to use the default classifier"
+        );
+    }
+    for name in manifest::unread_env(&current_uno_env()) {
+        log::warn!("environment variable {name} is set but uno does not read it");
     }
     if let Some(path) = &cli.out_peptide_scores {
         config.scoring.diagnostic_peptides_path = Some(path.to_string_lossy().into_owned());
@@ -504,6 +551,13 @@ fn main() -> Result<()> {
     }
 }
 
+fn current_uno_env() -> std::collections::BTreeMap<String, String> {
+    manifest::uno_env(
+        std::env::vars_os()
+            .filter_map(|(k, v)| Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))),
+    )
+}
+
 /// Record version, seeds, settings and hashed inputs beside `output`. `config` is
 /// the one the search used: command-line seed and Bruker defaults already applied.
 fn write_manifest(
@@ -550,11 +604,7 @@ fn write_manifest(
                 else if cli.rt_model.is_some() { "custom model" } else { "bundled" },
             "im_source": if cli.no_im { "disabled" }
                 else if cli.im_model.is_some() { "custom model" } else { "bundled" },
-            "uno_environment": manifest::uno_env(
-                std::env::vars_os().filter_map(|(k, v)| {
-                    Some((k.into_string().ok()?, v.to_string_lossy().into_owned()))
-                })
-            ),
+            "uno_environment": current_uno_env(),
             "inputs": inputs,
         }),
     )
@@ -917,7 +967,21 @@ fn search_loaded(
                 uno_core::group::build_groups(db, &quant_peptides, &id_confident);
             let members = uno_core::group::members_by_leading(&groups);
             let n_runs = matrix.run_names.len();
-            let ab = uno_core::quant::group_abundance(matrix, &quant_peptides, &pep_group, n_runs);
+            let ab = match cli.abundance_method {
+                AbundanceMethod::Sum => {
+                    uno_core::quant::group_abundance(matrix, &quant_peptides, &pep_group, n_runs)
+                }
+                AbundanceMethod::Ratio => {
+                    let (ab, offsets) = uno_core::quant::group_abundance_ratio(
+                        matrix,
+                        &quant_peptides,
+                        &pep_group,
+                        n_runs,
+                    );
+                    log::info!("ratio abundance: log2 run offsets removed {offsets:.3?}");
+                    ab
+                }
+            };
             let mut w = std::io::BufWriter::new(std::fs::File::create(path)?);
             write!(w, "accession\tn_group_members\tgroup_members\tn_peptides")?;
             for rn in &matrix.run_names {
@@ -948,6 +1012,27 @@ fn search_loaded(
 #[cfg(test)]
 mod seed_config_tests {
     use super::*;
+
+    #[test]
+    fn example_config_shows_the_defaults_and_only_live_keys() {
+        let text = include_str!("../../../example_config.toml");
+        assert!(unused_keys(&text.parse().unwrap()).is_empty());
+        let example: Config = toml::from_str(text).unwrap();
+        assert_eq!(
+            serde_json::to_value(example).unwrap(),
+            serde_json::to_value(Config::default()).unwrap()
+        );
+    }
+
+    #[test]
+    fn unused_keys_are_named_and_still_accepted() {
+        let text = "[scoring]\ntop_k = 50\nmass_anchor = false\n[protein]\nfdr = 0.05\n";
+        assert_eq!(
+            unused_keys(&text.parse().unwrap()),
+            ["scoring.mass_anchor", "protein.fdr"]
+        );
+        toml::from_str::<Config>(text).unwrap();
+    }
 
     #[test]
     fn cli_seed_keeps_legacy_joint_behavior() {

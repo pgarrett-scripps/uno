@@ -16,8 +16,10 @@ Calibration is the combined entrapment estimate on the design's own q list:
 yeast * (1 + n_human / n_yeast) / (human + yeast).
 """
 import csv
+import json
 import random
 import statistics as st
+import sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations, groupby
@@ -45,6 +47,17 @@ def walk(rows):
         low = min(low, q[i])
         q[i] = min(low, 1.0)
     return q
+
+
+def require_passes(run, k, expected=None):
+    """Exit unless every search in `run` says in its manifest that it averaged k passes."""
+    seen = {}
+    for p in sorted(run.glob("*.tsv")):
+        m = json.loads(p.with_name(p.stem + ".part.manifest.json").read_text())
+        seen[p.name] = len(m["consensus_passes"]) or 1
+    wrong = [n for n, x in seen.items() if x != k]
+    if wrong or not seen or (expected and len(seen) != expected):
+        sys.exit(f"{run.name}: {len(seen)} searches, {len(wrong)} not run with {k} passes")
 
 
 def mean_design(searches):

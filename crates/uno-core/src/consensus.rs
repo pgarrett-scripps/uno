@@ -53,12 +53,13 @@ fn printed(score: f64) -> f64 {
 }
 
 /// Combine the protein lists of all passes. The other columns are means over the
-/// passes too, so `observed_peptides` is a rounded mean.
+/// passes too, so `observed_peptides` is a rounded mean. `mean_rt_diff` averages only
+/// the passes that list the protein: a missing one has no RT difference, not 0.
 pub fn combine_proteins(passes: &[Vec<ProteinId>]) -> Vec<ProteinId> {
     let k = passes.len() as f64;
-    let mut merged: BTreeMap<(&str, bool), (ProteinId, f64)> = BTreeMap::new();
+    let mut merged: BTreeMap<(&str, bool), (ProteinId, f64, f64)> = BTreeMap::new();
     for p in passes.iter().flatten() {
-        let (sum, observed) = merged.entry((&p.accession, p.decoy)).or_insert_with(|| {
+        let (sum, observed, listed) = merged.entry((&p.accession, p.decoy)).or_insert_with(|| {
             let zero = ProteinId {
                 binomial_score: 0.0,
                 coverage: 0.0,
@@ -68,11 +69,12 @@ pub fn combine_proteins(passes: &[Vec<ProteinId>]) -> Vec<ProteinId> {
                 q_value: 1.0,
                 ..p.clone()
             };
-            (zero, 0.0)
+            (zero, 0.0, 0.0)
         });
         sum.binomial_score += printed(p.binomial_score) / k;
         sum.coverage += p.coverage / k;
-        sum.mean_rt_diff += p.mean_rt_diff / k;
+        sum.mean_rt_diff += p.mean_rt_diff;
+        *listed += 1.0;
         sum.mean_mass_z += p.mean_mass_z / k;
         sum.mean_pep_score += p.mean_pep_score / k;
         *observed += p.observed_peptides as f64 / k;
@@ -80,14 +82,15 @@ pub fn combine_proteins(passes: &[Vec<ProteinId>]) -> Vec<ProteinId> {
     // Pair competition: the lower-scoring member is dropped; a tie keeps the decoy.
     let mut kept: Vec<ProteinId> = merged
         .iter()
-        .filter(|((accession, decoy), (p, _))| {
+        .filter(|((accession, decoy), (p, _, _))| {
             let rival = merged
                 .get(&(*accession, !decoy))
-                .map_or(0.0, |(r, _)| r.binomial_score);
+                .map_or(0.0, |(r, _, _)| r.binomial_score);
             p.binomial_score > rival || (p.binomial_score == rival && *decoy)
         })
-        .map(|(_, (p, observed))| ProteinId {
+        .map(|(_, (p, observed, listed))| ProteinId {
             observed_peptides: observed.round() as usize,
+            mean_rt_diff: p.mean_rt_diff / listed,
             ..p.clone()
         })
         .collect();
@@ -236,6 +239,17 @@ mod tests {
         assert_eq!(out[2].observed_peptides, 1);
         // Raw q is 1, 2, 1 down the list; the running minimum keeps it at 1.
         assert!(out.iter().all(|p| p.q_value == 1.0));
+    }
+
+    #[test]
+    fn rt_difference_averages_only_the_passes_that_list_the_protein() {
+        let at = |rt| ProteinId {
+            mean_rt_diff: rt,
+            ..protein("A", false, 9.0)
+        };
+        let out = combine_proteins(&[vec![at(0.2)], vec![], vec![at(0.4)]]);
+        assert!((out[0].mean_rt_diff - 0.3).abs() < 1e-12);
+        assert!((out[0].binomial_score - 6.0).abs() < 1e-12);
     }
 
     #[test]
