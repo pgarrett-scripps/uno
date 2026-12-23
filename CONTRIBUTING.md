@@ -23,10 +23,10 @@ Search existing issues first to avoid duplicates.
 git clone https://github.com/pgarrett-scripps/uno.git
 cd uno
 cargo build --locked
-cargo test --workspace --locked
+cargo test --locked
 ```
 
-uno requires Rust **1.97+** and builds on Linux x86_64. `rust-toolchain.toml`
+uno requires Rust **1.97+** and builds on Linux, macOS and Windows. `rust-toolchain.toml`
 pins the development compiler.
 
 ## Code style
@@ -37,8 +37,8 @@ Before submitting, run:
 just check
 ```
 
-This runs `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets
---locked -- -D warnings` and `cargo test --workspace --locked`. CI enforces all
+This runs `cargo fmt --all -- --check`, `cargo clippy --all-targets
+--locked -- -D warnings` and `cargo test --locked`. CI enforces all
 three, and Clippy treats warnings as errors.
 
 ## Adding tests

@@ -61,7 +61,8 @@ mass_anchor_ppm = 10.0
 # Learned per-PFM rescorer: a cross-validated gradient-boosted-tree classifier over
 # the per-match features, followed by a cumulative-inclusion protein ensemble. This
 # is ON by default and ran in every benchmark reported in the manuscript. The
-# backend is pure-Rust sequoia-boost; set UNO_ML_LIGHTGBM=1 for LightGBM instead.
+# backend is pure-Rust sequoia-boost; a build with the
+# `lightgbm` cargo feature uses LightGBM instead when UNO_ML_LIGHTGBM=1 is set.
 # It is guarded by a strict better-than-baseline check, so it can only deepen the
 # deviation result. NOTE: the ensemble band and min_child_weight defaults were also
 # selected on development entrapment depth; see the manuscript's disclosure.

@@ -384,6 +384,12 @@ fn main() -> Result<()> {
     };
     config.scoring.validate().map_err(anyhow::Error::msg)?;
     config.apply_cli_seed(cli.seed);
+    if std::env::var_os("UNO_ML_LIGHTGBM").is_some() && !uno_core::lightgbm::AVAILABLE {
+        anyhow::bail!(
+            "UNO_ML_LIGHTGBM is set, but this uno was built without LightGBM; rebuild on Linux \
+             x86_64 with `--features lightgbm`, or unset it to use the default classifier"
+        );
+    }
     for name in manifest::unread_env(&current_uno_env()) {
         log::warn!("environment variable {name} is set but uno does not read it");
     }

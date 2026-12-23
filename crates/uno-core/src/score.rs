@@ -569,7 +569,7 @@ fn lgbm_fold(
         .chain(neg_rows.iter().map(|_| 0.0f32))
         .collect();
     let model =
-        match uno_lightgbm_sys::LgbmBooster::train(&train_feats, &train_labels, params, iters) {
+        match crate::lightgbm::LgbmBooster::train(&train_feats, &train_labels, params, iters) {
             Ok(m) => m,
             Err(e) => {
                 log::warn!("LightGBM fold {test_fold} training failed: {e}");
@@ -734,9 +734,9 @@ fn cv_train_predict_lgbm(
     // DEFAULT ML backend = pure-Rust sequoia-boost (XGBoost clone), tuned mcw=80.
     // Validated 2026-07-21 (honest @1%): run10 sequoia 1218 = LightGBM 1218;
     // deephela-240min sequoia 1954 > LightGBM 1752 (+11.5%). Pure-Rust (drops the
-    // vendored C lib_lightgbm.so) and byte-deterministic. Set UNO_ML_LIGHTGBM=1 to
-    // fall back to the C LightGBM trainer.
-    if std::env::var("UNO_ML_LIGHTGBM").is_err() {
+    // vendored C lib_lightgbm.so) and byte-deterministic. A build with the
+    // `lightgbm` feature uses the C LightGBM trainer when UNO_ML_LIGHTGBM=1 is set.
+    if !(crate::lightgbm::AVAILABLE && std::env::var("UNO_ML_LIGHTGBM").is_ok()) {
         // Same byte-identical fold parallelization as the LightGBM path below: each
         // fold is seed-pinned and writes only
         // its own held-out rows, so training the folds concurrently and merging by

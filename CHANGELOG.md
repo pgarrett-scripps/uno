@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- LightGBM is now an optional cargo feature, `lightgbm`, off by default. The
+  default build links no prebuilt library and gives unchanged results. Setting
+  `UNO_ML_LIGHTGBM` in a build without the feature is an error, where it would
+  otherwise be ignored.
 - `mean_rt_diff` in the protein table now holds its real value, the mean absolute
   difference in minutes between observed and predicted retention time over the
   protein's observed peptides. It was always 0.000. No other column changes.

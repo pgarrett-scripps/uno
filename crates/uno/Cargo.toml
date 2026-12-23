@@ -21,7 +21,7 @@ uno-core.workspace = true
 koth-ms.workspace = true
 # Not used from Rust code here: a direct dependency so build.rs receives the
 # vendored LightGBM directory (DEP_LIGHTGBM_VENDOR_DIR) and can set the rpath.
-uno-lightgbm-sys.workspace = true
+uno-lightgbm-sys = { workspace = true, optional = true }
 clap.workspace = true
 anyhow.workspace = true
 log.workspace = true
@@ -39,3 +39,6 @@ default = ["thermo"]
 # pure-Rust sage-plus-raw reader (no .NET runtime). mzML needs no feature;
 # Bruker .d comes from koth-ms's `tdf`. `--no-default-features` drops .raw.
 thermo = ["koth-ms/thermo"]
+# LightGBM as an alternative to the pure-Rust classifier (Linux x86_64 only), chosen at
+# run time with UNO_ML_LIGHTGBM=1.
+lightgbm = ["uno-core/lightgbm", "dep:uno-lightgbm-sys"]

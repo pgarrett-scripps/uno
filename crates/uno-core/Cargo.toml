@@ -25,7 +25,7 @@ rustc-hash.workspace = true
 anyhow.workspace = true
 log.workspace = true
 gbdt.workspace = true
-uno-lightgbm-sys.workspace = true
+uno-lightgbm-sys = { workspace = true, optional = true }
 sequoia-boost.workspace = true
 
 sha2 = "0.10"
@@ -35,6 +35,11 @@ tempfile = "3"
 statrs = "0.18"
 nalgebra = "0.33"
 levenberg-marquardt = { version = "0.14", features = ["minpack-compat"] }
+
+[features]
+# The C LightGBM trainer next to the default pure-Rust one. Links a prebuilt Linux
+# x86_64 library, so it builds nowhere else.
+lightgbm = ["dep:uno-lightgbm-sys"]
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["process"] }
