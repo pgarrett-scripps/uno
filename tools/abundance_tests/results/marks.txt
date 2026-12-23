@@ -1,0 +1,18 @@
+ionstar: Welch human 44, m1 0.3% P(pass) 100%; m2 ratio 0.08 95% 0.00-0.25; m3 0.989 95% 0.966-1.012, P(pass) 100%
+ionstar1: Welch human 41, m1 0.2% P(pass) 100%; m2 ratio 0.06 95% 0.00-0.20; m3 0.983 95% 0.959-1.008, P(pass) 100%
+ionstar2: Welch human 34, m1 0.0% P(pass) 100%; m2 ratio 0.00 95% 0.00-0.00; m3 0.991 95% 0.968-1.014, P(pass) 100%
+validation: Welch human 19, m1 2.9% P(pass) 93%; m2 ratio 0.34 95% 0.08-0.74; m3 1.320 95% 1.229-1.425, P(pass) 100%
+validation1: Welch human 2, m1 2.0% P(pass) 99%; m2 ratio 1.28 95% 0.22-23702351.53; m3 1.555 95% 1.384-1.792, P(pass) 100%
+validation2: Welch human 1, m1 1.0% P(pass) 100%; m2 ratio 1.08 95% 0.00-22222222.22; m3 1.845 95% 1.587-2.192, P(pass) 100%
+retention treat/Welch by true ratio, three seeds pooled (tested changing groups; Welch and treat recall)
+  ionstar 1.2: Welch 138 treat 0 = 0.000; recall 24% / 0%
+  ionstar 1.25: Welch 111 treat 0 = 0.000; recall 19% / 0%
+  ionstar 1.33: Welch 228 treat 56 = 0.246; recall 39% / 10%
+  ionstar 1.5: Welch 714 treat 655 = 0.917; recall 61% / 56%
+  ionstar 1.67: Welch 428 treat 405 = 0.946; recall 73% / 69%
+  ionstar 2.0: Welch 954 treat 968 = 1.015; recall 82% / 83%
+  ionstar 2.5: Welch 503 treat 523 = 1.040; recall 86% / 89%
+  ionstar 3.0: Welch 534 treat 544 = 1.019; recall 91% / 93%
+  validation 1.5: Welch 162 treat 80 = 0.494; recall 41% / 20%
+  validation 2.0: Welch 94 treat 251 = 2.670; recall 24% / 64%
+  validation 3.0: Welch 178 treat 326 = 1.831; recall 45% / 83%
