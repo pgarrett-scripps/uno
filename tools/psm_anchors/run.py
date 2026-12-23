@@ -117,10 +117,11 @@ def submit():
     work = [f"{arm}:{s}:{r}" for s in (0, 1, 2) for r in RUNS for arm in ("base", "anchors")]
     work += [f"block:0:{r}" for r in RUNS] + [f"shuffled:{s}:{r}" for s in (0, 1, 2) for r in SHUFFLED]
     work += [f"next:0:{r}" for r in SHUFFLED]
+    work = [w for w in work if not (OUT / "uno" / w.split(":")[0] / "{2}.{1}.tsv".format(*w.split(":"))).exists()]
     # The first job proves the setup; if it fails, the others stay held.
     ids = []
-    for i in range(0, len(work), 6):
-        ids.append(ajs(f"searches {i // 6 + 1}", 4, "4G", "17m", ["uno", *work[i:i + 6]], ids[:1] or ms))
+    for i in range(0, len(work), 4):
+        ids.append(ajs(f"searches {i // 4 + 1}", 4, "4G", "21m", ["uno", *work[i:i + 4]], ids[:1] or ms))
     print(len(work), "uno searches in", len(ids), "jobs;", *ms, *ids)
 
 

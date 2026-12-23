@@ -1,0 +1,17 @@
+17 files, 102 searches per k; 836 of 6066 yeast proteins share a peptide with human
+
+load | files | k=1 5% depth | own-1% list x | 5% depth x | 1% depth x | human, yeast (without sharers) k=1 > k=3 | estimate all yeast k=1 > k=3 | without sharers k=1 > k=3
+50ng | 3 | 1978 | 1.138 | 1.129 | 1.104 | 13661, 14 (10) > 16341, 19 (9) | 0.45% > 0.51% | 0.36% > 0.27%
+20ng | 5 | 1984 | 1.185 | 1.076 | 1.131 | 21807, 21 (13) > 26693, 27 (17) | 0.42% > 0.44% | 0.29% > 0.31%
+5ng | 5 | 1736 | 1.225 | 1.103 | 1.114 | 19041, 18 (17) > 23910, 30 (25) | 0.42% > 0.55% | 0.44% > 0.52%
+2ng | 4 | 1534 | 1.346 | 1.114 | 1.095 | 12335, 12 (10) > 16900, 18 (12) | 0.43% > 0.47% | 0.40% > 0.35%
+biosaur2: own-1% list x1.208; all yeast 0.40% > 0.45%; without sharers 0.39% > 0.40%
+raw: own-1% list x1.214; all yeast 0.45% > 0.53%; without sharers 0.35% > 0.34%
+files, own-1% list: astral_50ng_rep2 1.52, astral_50ng_rep3 1.13, astral_50ng_rep4 1.14, astral_20ng_rep1 1.11, astral_20ng_rep2 1.22, astral_20ng_rep3 1.26, astral_20ng_rep4 1.18, astral_20ng_rep6 1.16, astral_5ng_rep1 1.23, astral_5ng_rep2 1.28, astral_5ng_rep4 1.08, astral_5ng_rep5 1.28, astral_5ng_rep6 1.21, astral_2ng_rep1 1.26, astral_2ng_rep3 1.04, astral_2ng_rep4 1.43, astral_2ng_rep6 1.75 
+
+a: x1.224 (1.138-1.260), needs 1.10 and lower end above 1
+b: x1.105 (1.090-1.128), needs lower end above 1
+c: x1.153 (0.931-1.394), all yeast; fails if above 1.10 with the lower end above 1
+d: 0.37% (0.27%-0.46%) without sharers, limit 1.0%; k=1 0.37%
+   0.49% (0.36%-0.61%) all yeast; k=1 0.43%; both upper ends at most 1.5%
+a pass b pass c pass d pass => PASS
