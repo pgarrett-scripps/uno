@@ -10,7 +10,9 @@ Frozen:
   summed cell intensities), as used for IonStar and PXD007683
 - the 24 archived mzML files and the pinned three-species FASTA
 - uno: branch feat/ratio-abundance; `sum` against `ratio`, both changes together, no
-  option changed. Binary hash recorded before the first search. Search seeds 0, 1, 2.
+  option changed. Search seeds 0, 1, 2. Binary 62a9013f (commit 5bbc303), recorded before
+  the first search; on IonStar and PXD007683 its `sum` output is byte-identical to `next`
+  and to the archive, and its `ratio` output equals the Python version (8e-6 log2)
 - test: the archived one (log2, Welch, BH at 5%, at least two peptides, values in at
   least 3 of 4 runs per side; the median offset for `sum`, none added for `ratio`)
 
