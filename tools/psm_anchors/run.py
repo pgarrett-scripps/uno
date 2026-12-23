@@ -105,7 +105,7 @@ def submit():
         sys.exit("a frozen file changed")
 
     def ajs(title, cpu, mem, est, args, after=()):
-        cmd = ["ajs", "submit", "--json", "-c", str(cpu), "-m", mem, "-t", "30m", "-p", "uno", "--meta", f"est={est}",
+        cmd = ["ajs", "submit", "--json", "-c", str(cpu), "-m", mem, "-t", "45m", "-p", "uno", "--meta", f"est={est}",
                "-T", f"uno psm-anchors: {title}", "-d", "Does calibrating RT on a run's own MS/MS identifications add depth?"]
         for j in after:
             cmd += ["--after-ok", str(j)]
@@ -120,8 +120,8 @@ def submit():
     work = [w for w in work if not (OUT / "uno" / w.split(":")[0] / "{2}.{1}.tsv".format(*w.split(":"))).exists()]
     # The first job proves the setup; if it fails, the others stay held.
     ids = []
-    for i in range(0, len(work), 4):
-        ids.append(ajs(f"searches {i // 4 + 1}", 4, "4G", "21m", ["uno", *work[i:i + 4]], ids[:1] or ms))
+    for i in range(0, len(work), 3):
+        ids.append(ajs(f"searches {i // 3 + 1}", 4, "4G", "21m", ["uno", *work[i:i + 3]], ids[:1] or ms))
     print(len(work), "uno searches in", len(ids), "jobs;", *ms, *ids)
 
 

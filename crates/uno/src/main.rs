@@ -316,13 +316,13 @@ struct Cli {
     /// median log ratio of shared peptides for each pair of runs, solves for the run levels
     /// and aligns runs on the most common level, so one wrongly identified peptide moves a
     /// protein less. Its values are normalized: do not normalize them again or compare them
-    /// with `sum`. `sum` adds raw intensities and gives the values of uno 0.1.0. Input in
-    /// which no two runs can be compared, such as a single run, always uses `sum`. In its
-    /// one test (PXD028735, 4 against 4 runs, nominal 5% FDR) `ratio` lowered the share of
+    /// with `sum`. `sum` adds raw intensities and gives the values of uno 0.1.0. Ratios need
+    /// two runs: without this option, a single run (and every run of `--matrix-batch-out`)
+    /// gets `sum` with a warning; asking for `ratio` there is an error. In its one test (PXD028735, 4 against 4 runs, nominal 5% FDR) `ratio` lowered the share of
     /// significant calls that were false from 41-42% to 8-11%; it does not control it. See
     /// docs/matrix-input.md.
-    #[arg(long, value_enum, default_value_t = AbundanceMethod::Ratio)]
-    abundance_method: AbundanceMethod,
+    #[arg(long, value_enum)]
+    abundance_method: Option<AbundanceMethod>,
 
     /// Before building the abundance matrix, re-route VARYING features to the
     /// protein whose across-sample profile they best correlate with (profile-guided
@@ -691,12 +691,42 @@ fn load_models(cli: &Cli) -> Result<Models> {
     })
 }
 
+/// Method behind the abundance table. Ratios need two runs: one run gets sums, unless
+/// `ratio` was asked for by name, which is an error.
+fn resolve_abundance(requested: Option<AbundanceMethod>, n_runs: usize) -> Result<AbundanceMethod> {
+    match requested {
+        Some(AbundanceMethod::Ratio) if n_runs < 2 => anyhow::bail!(
+            "--abundance-method ratio compares runs and needs at least two; this search has one. \
+             Use --abundance-method sum, or search the runs together"
+        ),
+        None if n_runs < 2 => Ok(AbundanceMethod::Sum),
+        requested => Ok(requested.unwrap_or(AbundanceMethod::Ratio)),
+    }
+}
+
+/// Lines shown on screen for the method used. Printed, not logged: no log level hides them.
+fn abundance_notice(requested: Option<AbundanceMethod>, used: AbundanceMethod) -> &'static str {
+    match (requested, used) {
+        (_, AbundanceMethod::Ratio) => {
+            "Protein abundance method: ratio (peptide ratios between runs, already normalized; \
+             --abundance-method sum gives summed intensities)"
+        }
+        (Some(AbundanceMethod::Sum), AbundanceMethod::Sum) => {
+            "Protein abundance method: sum (summed peptide intensities, not normalized)"
+        }
+        (_, AbundanceMethod::Sum) => {
+            "WARNING: ratio abundance, the default, needs at least two runs that can be compared.\n\
+             Protein abundance method: sum (summed peptide intensities, not normalized). \
+             Do not compare it with ratio tables"
+        }
+    }
+}
+
 /// What a finished search did, for the run manifest.
 #[derive(Default)]
 struct SearchRecord {
     passes: Vec<uno_core::consensus::PassSummary>,
-    /// Method behind the abundance table, if one was written. `Sum` although `ratio` was
-    /// asked for when no two runs could be compared.
+    /// Method behind the abundance table, if one was written.
     abundance_used: Option<AbundanceMethod>,
 }
 
@@ -720,6 +750,12 @@ fn search_loaded(
     let out_abundance = dir
         .map(|p| p.join("abundance.tsv"))
         .or_else(|| cli.out_abundance.clone());
+    // Settled before the search, so a request that cannot be met fails at once.
+    let abundance_method = resolve_abundance(cli.abundance_method, matrix.run_names.len());
+    let mut abundance_used = match &out_abundance {
+        Some(_) => Some(abundance_method?),
+        None => None,
+    };
     // The candidate-peptide dump needs the full (unreduced) PFM set so the RT
     // library covers every match; the scoring path only ever consumes the top-k
     // per feature, so we stream that reduction during generation and never
@@ -888,7 +924,6 @@ fn search_loaded(
     // competition + optional profile reassignment), then emit the precursor LFQ
     // matrix (raw intensities) and/or the protein-group rollup. No design, no
     // differential testing: that's downstream stats' job.
-    let mut abundance_used = None;
     if out_lfq.is_some() || out_abundance.is_some() {
         use std::io::Write;
         // Feature-level competition (parsimony): one feature quantifies for only
@@ -988,12 +1023,11 @@ fn search_loaded(
                 uno_core::group::build_groups(db, &quant_peptides, &id_confident);
             let members = uno_core::group::members_by_leading(&groups);
             let n_runs = matrix.run_names.len();
-            abundance_used = Some(cli.abundance_method);
-            let ab = match cli.abundance_method {
-                AbundanceMethod::Sum => {
+            let ab = match abundance_used {
+                Some(AbundanceMethod::Sum) | None => {
                     uno_core::quant::group_abundance(matrix, &quant_peptides, &pep_group, n_runs)
                 }
-                AbundanceMethod::Ratio => {
+                Some(AbundanceMethod::Ratio) => {
                     let (ab, offsets) = uno_core::quant::group_abundance_ratio(
                         matrix,
                         &quant_peptides,
@@ -1001,14 +1035,21 @@ fn search_loaded(
                         n_runs,
                     );
                     if let Some(offsets) = offsets {
-                        log::info!("ratio abundance: log2 run offsets removed {offsets:.3?}; values are normalized, --abundance-method sum gives summed intensities");
+                        log::info!("ratio abundance: log2 run offsets removed {offsets:.3?}");
+                    } else if ab.is_empty() {
+                        // No confident protein: an empty table has no method to change.
+                    } else if cli.abundance_method.is_some() {
+                        anyhow::bail!("--abundance-method ratio: no protein group has two runs that can be compared; use --abundance-method sum");
                     } else {
-                        log::warn!("protein abundance: no two runs can be compared, so values are summed intensities (sum), not ratio");
                         abundance_used = Some(AbundanceMethod::Sum);
                     }
                     ab
                 }
             };
+            // A batch says it once for all its runs.
+            if let (Some(used), None) = (abundance_used, dir) {
+                eprintln!("{}", abundance_notice(cli.abundance_method, used));
+            }
             let mut w = std::io::BufWriter::new(std::fs::File::create(path)?);
             write!(w, "accession\tn_group_members\tgroup_members\tn_peptides")?;
             for rn in &matrix.run_names {
@@ -1055,16 +1096,33 @@ mod seed_config_tests {
     }
 
     #[test]
-    fn abundance_defaults_to_ratio_and_sum_stays_available() {
-        let method = |extra: &[&str]| {
+    fn abundance_method_by_request_and_number_of_runs() {
+        use AbundanceMethod::{Ratio, Sum};
+        let asked = |extra: &[&str]| {
             let args = ["uno", "--features", "run.tsv", "--fasta", "db.fasta"];
             Cli::try_parse_from(args.iter().chain(extra))
                 .unwrap()
                 .abundance_method
         };
-        assert_eq!(method(&[]), AbundanceMethod::Ratio);
-        assert_eq!(method(&["--abundance-method", "sum"]), AbundanceMethod::Sum);
-        assert_eq!(serde_json::to_value(AbundanceMethod::Sum).unwrap(), "sum");
+        let (none, sum, ratio) = (
+            asked(&[]),
+            asked(&["--abundance-method", "sum"]),
+            asked(&["--abundance-method", "ratio"]),
+        );
+        assert_eq!((none, sum, ratio), (None, Some(Sum), Some(Ratio)));
+        assert_eq!(resolve_abundance(none, 2).unwrap(), Ratio);
+        assert_eq!(resolve_abundance(ratio, 2).unwrap(), Ratio);
+        assert_eq!(resolve_abundance(sum, 2).unwrap(), Sum);
+        assert_eq!(resolve_abundance(none, 1).unwrap(), Sum);
+        assert_eq!(resolve_abundance(sum, 1).unwrap(), Sum);
+        let error = resolve_abundance(ratio, 1).unwrap_err().to_string();
+        assert!(error.contains("at least two"), "{error}");
+        assert_eq!(serde_json::to_value(Sum).unwrap(), "sum");
+        // Only a sum nobody asked for is a warning; every notice names the method.
+        assert!(abundance_notice(none, Sum).starts_with("WARNING"));
+        assert!(abundance_notice(none, Sum).contains("method: sum"));
+        assert!(abundance_notice(sum, Sum).starts_with("Protein abundance method: sum"));
+        assert!(abundance_notice(none, Ratio).starts_with("Protein abundance method: ratio"));
     }
 
     #[test]
@@ -1126,12 +1184,15 @@ mod seed_config_tests {
 
 fn search_batch(cli: &Cli, config: &Config, out: &std::path::Path) -> Result<()> {
     use std::io::Write;
+    // A batch searches each run alone. Decide, and say it, once.
+    let method = resolve_abundance(cli.abundance_method, 1)?;
     let bundle = uno_core::long_input::Bundle::open(cli.matrix_long.as_ref().unwrap())?;
     std::fs::create_dir_all(out)?;
     anyhow::ensure!(
         !out.join("batch_manifest.json").exists(),
         "batch output already complete; select a new output directory"
     );
+    eprintln!("{}", abundance_notice(cli.abundance_method, method));
     let db = PeptideDb::build(cli.fasta.as_ref().unwrap(), &config.digest)?;
     let models = load_models(cli)?;
     let mut runs = Vec::new();

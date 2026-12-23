@@ -1,0 +1,132 @@
+
+== ionstar: 1227 groups, 10 contrasts
+  1 welch                      (i) 44/1284 = 3.4%, true 1240 | (ii) 43/1283 = 3.4% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 0/124(124) 7/331(324) 37/826(789)
+                               same-condition splits: 0 false calls in 18360 tests
+  2 moderated                  (i) 111/1669 = 6.7%, true 1558 | (ii) 3/1243 = 0.2% better | by peptides 2, 3-4, 5-7, 8+: 0/4(4) 5/179(174) 18/425(407) 88/1061(973)
+                               same-condition splits: 3 false calls in 18360 tests
+  3 deqms                      (i) 105/1662 = 6.3%, true 1557 | (ii) 4/1244 = 0.3% better | by peptides 2, 3-4, 5-7, 8+: 0/4(4) 2/173(171) 15/421(406) 88/1064(976)
+                               same-condition splits: 3 false calls in 18360 tests
+  4 agreement                  (i) 0/460 = 0.0%, true 460 | (ii) 8/1248 = 0.6% better | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 0/28(28) 0/85(85) 0/344(344)
+                               same-condition splits: 0 false calls in 18360 tests
+  5 treat on 2 moderated       (i) 3/1064 = 0.3%, true 1061 | (ii) 5/1245 = 0.4% better | by peptides 2, 3-4, 5-7, 8+: 0/4(4) 0/121(121) 3/300(297) 0/639(639)
+                               same-condition splits: 0 false calls in 18360 tests
+  5 treat on 3 deqms           (i) 3/1063 = 0.3%, true 1060 | (ii) 5/1245 = 0.4% better | by peptides 2, 3-4, 5-7, 8+: 0/4(4) 0/121(121) 3/299(296) 0/639(639)
+                               same-condition splits: 0 false calls in 18360 tests
+  5 treat on 4 agreement       (i) 0/194 = 0.0%, true 194 | (ii) 7/1247 = 0.6% better | by peptides 2, 3-4, 5-7, 8+: 0/1(1) 0/14(14) 0/34(34) 0/145(145)
+                               same-condition splits: 0 false calls in 18360 tests
+
+== ionstar1: 1188 groups, 10 contrasts
+  1 welch                      (i) 41/1225 = 3.3%, true 1184 | (ii) 39/1223 = 3.2% | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/120(120) 7/295(288) 34/810(776)
+                               same-condition splits: 0 false calls in 17757 tests
+  2 moderated                  (i) 88/1578 = 5.6%, true 1490 | (ii) 1/1185 = 0.1% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 4/162(158) 17/385(368) 67/1031(964)
+                               same-condition splits: 2 false calls in 17757 tests
+  3 deqms                      (i) 94/1589 = 5.9%, true 1495 | (ii) 1/1185 = 0.1% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 2/159(157) 13/381(368) 79/1049(970)
+                               same-condition splits: 2 false calls in 17757 tests
+  4 agreement                  (i) 0/445 = 0.0%, true 445 | (ii) 3/1187 = 0.3% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/37(37) 0/80(80) 0/328(328)
+                               same-condition splits: 0 false calls in 17757 tests
+  5 treat on 2 moderated       (i) 2/1028 = 0.2%, true 1026 | (ii) 2/1186 = 0.2% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/117(117) 2/269(267) 0/642(642)
+                               same-condition splits: 0 false calls in 17757 tests
+  5 treat on 3 deqms           (i) 2/1028 = 0.2%, true 1026 | (ii) 2/1186 = 0.2% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/115(115) 2/267(265) 0/646(646)
+                               same-condition splits: 0 false calls in 17757 tests
+  5 treat on 4 agreement       (i) 0/208 = 0.0%, true 208 | (ii) 2/1186 = 0.2% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/23(23) 0/31(31) 0/154(154)
+                               same-condition splits: 0 false calls in 17757 tests
+
+== ionstar2: 1260 groups, 10 contrasts
+  1 welch                      (i) 34/1220 = 2.8%, true 1186 | (ii) 32/1218 = 2.6% | by peptides 2, 3-4, 5-7, 8+: 0/5(5) 2/99(97) 6/285(279) 26/831(805)
+                               same-condition splits: 0 false calls in 18801 tests
+  2 moderated                  (i) 85/1621 = 5.2%, true 1536 | (ii) 2/1188 = 0.2% better | by peptides 2, 3-4, 5-7, 8+: 0/8(8) 7/142(135) 15/394(379) 63/1077(1014)
+                               same-condition splits: 2 false calls in 18801 tests
+  3 deqms                      (i) 98/1645 = 6.0%, true 1547 | (ii) 7/1193 = 0.6% better | by peptides 2, 3-4, 5-7, 8+: 0/8(8) 4/139(135) 16/393(377) 78/1105(1027)
+                               same-condition splits: 3 false calls in 18801 tests
+  4 agreement                  (i) 0/450 = 0.0%, true 450 | (ii) 7/1193 = 0.6% better | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 0/34(34) 0/74(74) 0/339(339)
+                               same-condition splits: 0 false calls in 18801 tests
+  5 treat on 2 moderated       (i) 0/1064 = 0.0%, true 1064 | (ii) 1/1187 = 0.1% better | by peptides 2, 3-4, 5-7, 8+: 0/7(7) 0/100(100) 0/269(269) 0/688(688)
+                               same-condition splits: 0 false calls in 18801 tests
+  5 treat on 3 deqms           (i) 0/1068 = 0.0%, true 1068 | (ii) 1/1187 = 0.1% better | by peptides 2, 3-4, 5-7, 8+: 0/7(7) 0/101(101) 0/268(268) 0/692(692)
+                               same-condition splits: 0 false calls in 18801 tests
+  5 treat on 4 agreement       (i) 0/202 = 0.0%, true 202 | (ii) 4/1190 = 0.3% better | by peptides 2, 3-4, 5-7, 8+: 0/1(1) 0/19(19) 0/29(29) 0/153(153)
+                               same-condition splits: 0 false calls in 18801 tests
+
+== validation: 1864 groups, 3 contrasts
+  1 welch                      (i) 19/222 = 8.6%, true 203 | (ii) 19/222 = 8.6% | by peptides 2, 3-4, 5-7, 8+: 0/2(2) 3/33(30) 2/53(51) 14/134(120)
+                               same-condition splits: 0 false calls in 11091 tests
+  2 moderated                  (i) 83/422 = 19.7%, true 339 | (ii) 2/205 = 1.0% better | by peptides 2, 3-4, 5-7, 8+: 2/7(5) 15/66(51) 24/110(86) 42/239(197)
+                               same-condition splits: 4 false calls in 11091 tests
+  3 deqms                      (i) 95/435 = 21.8%, true 340 | (ii) 2/205 = 1.0% better | by peptides 2, 3-4, 5-7, 8+: 1/5(4) 15/65(50) 14/100(86) 65/265(200)
+                               same-condition splits: 4 false calls in 11091 tests
+  4 agreement                  (i) 0/78 = 0.0%, true 78 | (ii) 3/207 = 1.4% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/3(3) 0/10(10) 0/65(65)
+                               same-condition splits: 0 false calls in 11091 tests
+  5 treat on 2 moderated       (i) 8/276 = 2.9%, true 268 | (ii) 2/205 = 1.0% better | by peptides 2, 3-4, 5-7, 8+: 1/5(4) 6/45(39) 1/71(70) 0/155(155)
+                               same-condition splits: 3 false calls in 11091 tests
+  5 treat on 3 deqms           (i) 5/273 = 1.8%, true 268 | (ii) 0/203 = 0.0% better | by peptides 2, 3-4, 5-7, 8+: 0/4(4) 4/41(37) 1/70(69) 0/158(158)
+                               same-condition splits: 3 false calls in 11091 tests
+  5 treat on 4 agreement       (i) 0/47 = 0.0%, true 47 | (ii) 3/207 = 1.4% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/3(3) 0/6(6) 0/38(38)
+                               same-condition splits: 0 false calls in 11091 tests
+
+== validation1: 1672 groups, 3 contrasts
+  1 welch                      (i) 2/130 = 1.5%, true 128 | (ii) 2/130 = 1.5% | by peptides 2, 3-4, 5-7, 8+: 0/1(1) 1/11(10) 0/34(34) 1/84(83)
+                               same-condition splits: 1 false calls in 9978 tests
+  2 moderated                  (i) 32/301 = 10.6%, true 269 | (ii) 0/128 = 0.0% better | by peptides 2, 3-4, 5-7, 8+: 3/7(4) 10/30(20) 6/91(85) 13/173(160)
+                               same-condition splits: 1 false calls in 9978 tests
+  3 deqms                      (i) 36/308 = 11.7%, true 272 | (ii) 0/128 = 0.0% better | by peptides 2, 3-4, 5-7, 8+: 3/6(3) 10/29(19) 4/90(86) 19/183(164)
+                               same-condition splits: 1 false calls in 9978 tests
+  4 agreement                  (i) 0/56 = 0.0%, true 56 | (ii) 0/128 = 0.0% better | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/3(3) 0/7(7) 0/46(46)
+                               same-condition splits: 0 false calls in 9978 tests
+  5 treat on 2 moderated       (i) 4/203 = 2.0%, true 199 | (ii) 0/128 = 0.0% better | by peptides 2, 3-4, 5-7, 8+: 2/4(2) 2/19(17) 0/62(62) 0/118(118)
+                               same-condition splits: 1 false calls in 9978 tests
+  5 treat on 3 deqms           (i) 4/204 = 2.0%, true 200 | (ii) 0/128 = 0.0% better | by peptides 2, 3-4, 5-7, 8+: 2/4(2) 2/17(15) 0/60(60) 0/123(123)
+                               same-condition splits: 1 false calls in 9978 tests
+  5 treat on 4 agreement       (i) 0/31 = 0.0%, true 31 | (ii) 3/132 = 2.3% | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/1(1) 0/2(2) 0/28(28)
+                               same-condition splits: 0 false calls in 9978 tests
+
+== validation2: 1620 groups, 3 contrasts
+  1 welch                      (i) 1/104 = 1.0%, true 103 | (ii) 0/103 = 0.0% | by peptides 2, 3-4, 5-7, 8+: 0/1(1) 0/15(15) 0/28(28) 1/60(59)
+                               same-condition splits: 0 false calls in 9630 tests
+  2 moderated                  (i) 40/291 = 13.7%, true 251 | (ii) 0/103 = 0.0% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 8/42(34) 15/84(69) 17/162(145)
+                               same-condition splits: 3 false calls in 9630 tests
+  3 deqms                      (i) 42/298 = 14.1%, true 256 | (ii) 0/103 = 0.0% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 7/40(33) 10/80(70) 25/175(150)
+                               same-condition splits: 2 false calls in 9630 tests
+  4 agreement                  (i) 0/55 = 0.0%, true 55 | (ii) 1/104 = 1.0% | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/3(3) 0/10(10) 0/42(42)
+                               same-condition splits: 0 false calls in 9630 tests
+  5 treat on 2 moderated       (i) 2/192 = 1.0%, true 190 | (ii) 0/103 = 0.0% | by peptides 2, 3-4, 5-7, 8+: 0/2(2) 2/29(27) 0/50(50) 0/111(111)
+                               same-condition splits: 2 false calls in 9630 tests
+  5 treat on 3 deqms           (i) 2/196 = 1.0%, true 194 | (ii) 0/103 = 0.0% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 2/28(26) 0/50(50) 0/115(115)
+                               same-condition splits: 2 false calls in 9630 tests
+  5 treat on 4 agreement       (i) 0/27 = 0.0%, true 27 | (ii) 6/110 = 5.5% | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/1(1) 0/3(3) 0/23(23)
+                               same-condition splits: 0 false calls in 9630 tests
+
+VERDICT on (ii), six files
+  2 moderated                  better in 5 of 6, pooled 0.2% against 3.2%: USEFUL
+  3 deqms                      better in 5 of 6, pooled 0.3% against 3.2%: USEFUL
+  4 agreement                  better in 5 of 6, pooled 0.5% against 3.2%: USEFUL
+  5 treat on 2 moderated       better in 5 of 6, pooled 0.2% against 3.2%: USEFUL
+
+== PXD028735 12 v 12 (development data for this question)
+ seed 0: 1422 groups
+  1 welch                      (i) 222/589 = 37.7%, true 367 | (ii) 212/579 = 36.6% | by peptides 2, 3-4, 5-7, 8+: 1/2(1) 8/34(26) 21/80(59) 192/473(281)
+  2 moderated                  (i) 212/577 = 36.7%, true 365 | (ii) 218/585 = 37.3% | by peptides 2, 3-4, 5-7, 8+: 1/2(1) 8/34(26) 24/83(59) 179/458(279)
+  3 deqms                      (i) 219/584 = 37.5%, true 365 | (ii) 226/593 = 38.1% | by peptides 2, 3-4, 5-7, 8+: 1/2(1) 8/34(26) 19/78(59) 191/470(279)
+  4 agreement                  (i) 0/237 = 0.0%, true 237 | (ii) 529/896 = 59.0% | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 0/14(14) 0/32(32) 0/191(191)
+  5 treat on 2 moderated       (i) 4/331 = 1.2%, true 327 | (ii) 442/810 = 54.6% | by peptides 2, 3-4, 5-7, 8+: 0/1(1) 2/27(25) 2/58(56) 0/245(245)
+  averaged, welch 3 v 3        (i) 63/413 = 15.3%, true 350 | (ii) 258/625 = 41.3% | by peptides 2, 3-4, 5-7, 8+: 0/1(1) 5/29(24) 8/65(57) 50/318(268)
+  averaged, moderated 3 v 3    (i) 145/511 = 28.4%, true 366 | (ii) 267/634 = 42.1% | by peptides 2, 3-4, 5-7, 8+: 1/2(1) 9/35(26) 20/79(59) 115/395(280)
+  averaged, moderated, blocked (i) 187/552 = 33.9%, true 365 | (ii) 239/606 = 39.4% | by peptides 2, 3-4, 5-7, 8+: 1/2(1) 13/39(26) 29/88(59) 144/423(279)
+ seed 1: 1479 groups
+  1 welch                      (i) 202/594 = 34.0%, true 391 | (ii) 169/560 = 30.2% | by peptides 2, 3-4, 5-7, 8+: 1/4(3) 6/35(29) 20/85(65) 175/470(294)
+  2 moderated                  (i) 199/594 = 33.5%, true 392 | (ii) 159/550 = 28.9% better | by peptides 2, 3-4, 5-7, 8+: 1/4(3) 7/38(30) 21/87(65) 170/465(294)
+  3 deqms                      (i) 209/602 = 34.7%, true 392 | (ii) 161/553 = 29.1% better | by peptides 2, 3-4, 5-7, 8+: 1/4(3) 6/36(30) 20/85(65) 182/477(294)
+  4 agreement                  (i) 2/250 = 0.8%, true 248 | (ii) 449/842 = 53.3% | by peptides 2, 3-4, 5-7, 8+: 0/0(0) 1/19(18) 0/32(32) 1/199(198)
+  5 treat on 2 moderated       (i) 8/370 = 2.2%, true 362 | (ii) 230/625 = 36.8% | by peptides 2, 3-4, 5-7, 8+: 1/4(3) 3/32(29) 1/63(62) 3/271(268)
+  averaged, welch 3 v 3        (i) 74/452 = 16.4%, true 378 | (ii) 187/578 = 32.4% | by peptides 2, 3-4, 5-7, 8+: 1/4(3) 6/35(29) 4/68(64) 63/345(282)
+  averaged, moderated 3 v 3    (i) 132/524 = 25.2%, true 392 | (ii) 72/463 = 15.6% better | by peptides 2, 3-4, 5-7, 8+: 1/4(3) 7/36(29) 20/86(66) 104/398(294)
+  averaged, moderated, blocked (i) 199/594 = 33.5%, true 393 | (ii) 131/524 = 25.0% better | by peptides 2, 3-4, 5-7, 8+: 1/4(3) 13/44(30) 32/98(66) 153/448(294)
+ seed 2: 1510 groups
+  1 welch                      (i) 242/651 = 37.2%, true 407 | (ii) 212/621 = 34.1% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 6/43(37) 23/90(66) 213/515(301)
+  2 moderated                  (i) 236/645 = 36.6%, true 407 | (ii) 185/594 = 31.1% better | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 6/43(37) 25/92(66) 205/507(301)
+  3 deqms                      (i) 242/652 = 37.1%, true 408 | (ii) 200/609 = 32.8% better | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 6/43(37) 24/91(66) 212/515(302)
+  4 agreement                  (i) 1/261 = 0.4%, true 260 | (ii) 587/996 = 58.9% | by peptides 2, 3-4, 5-7, 8+: 0/2(2) 0/20(20) 0/31(31) 1/208(207)
+  5 treat on 2 moderated       (i) 5/377 = 1.3%, true 372 | (ii) 427/837 = 51.0% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 2/38(36) 1/63(62) 2/273(271)
+  averaged, welch 3 v 3        (i) 82/473 = 17.3%, true 391 | (ii) 252/660 = 38.2% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 5/42(37) 4/67(63) 73/361(288)
+  averaged, moderated 3 v 3    (i) 159/567 = 28.0%, true 406 | (ii) 221/630 = 35.1% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 7/44(37) 19/86(66) 133/434(300)
+  averaged, moderated, blocked (i) 245/655 = 37.4%, true 408 | (ii) 218/627 = 34.8% | by peptides 2, 3-4, 5-7, 8+: 0/3(3) 14/51(37) 43/110(66) 188/491(302)
+exit 0

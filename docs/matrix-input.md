@@ -91,9 +91,13 @@ uno's missing value; a group whose runs share none is 0 in every run.
 
 `--abundance-method sum` adds the raw intensities of the group's peptides, as uno 0.1.0
 did. **Abundance tables from `ratio` and `sum`, and so from this version and 0.1.0, are
-not comparable.** When no two runs can be compared, as with a single run or
-`--matrix-batch-out`, uno writes sums and says so in the log. The run manifest records
-the method behind the table as `abundance_method_used` (`batch_manifest.json` for a batch).
+not comparable.** To repeat or extend an analysis made with 0.1.0, pass
+`--abundance-method sum`.
+
+Ratios need two runs. A search of one run, and every run of `--matrix-batch-out`, gets sums
+with a warning on screen (once per batch); asking for `--abundance-method ratio` there is an
+error. Every search that writes abundances prints the method used, and the run manifest
+records it as `abundance_method_used` (`batch_manifest.json` for a batch).
 
 The method was developed on IonStar and PXD007683 and then tested once, with everything
 fixed beforehand, on PXD028735 (Orbitrap DDA, 24 runs, constant human proteins with yeast
