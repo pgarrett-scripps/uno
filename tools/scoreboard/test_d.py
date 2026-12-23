@@ -9,9 +9,11 @@ two arms on the log scale; the statistic is the median file. Intervals resample 
 load. All marks are required:
   a  own-1% human list: median at least 1.10, 95% lower end above 1
   b  ranking depth at 5%: 95% lower end above 1
-  c  own-1% yeast/human, pooled, all yeast proteins: at most 1.10 times k = 1
+  c  own-1% yeast/human, pooled, all yeast proteins, over k = 1: fails only if the ratio is
+     above 1.10 AND its 95% lower end is above 1 (Astral lists hold few yeast hits)
   d  own-1% estimated error of k = 3, pooled, WITHOUT yeast proteins that share a tryptic
-     peptide with a human protein: at most 1.0%. This estimate decides; both are printed."""
+     peptide with a human protein: at most 1.0%. The 95% upper
+     end must be at most 1.5% by this estimate and by the one with all yeast proteins."""
 import argparse
 import csv
 import math
@@ -129,14 +131,15 @@ def main():
         marks[mark] = m >= least and lo > 1
         print(f"{mark}: x{m:.3f} ({lo:.3f}-{hi:.3f}){', needs 1.10 and lower end above 1' if least else ', needs lower end above 1'}")
     c_value = fold(list(load))
-    marks["c"] = c_value <= 1.10
-    print("c: x{:.3f} ({:.3f}-{:.3f}), limit 1.10, all yeast".format(c_value, *interval(fold)))
+    lo, hi = interval(fold)
+    marks["c"] = not (c_value > 1.10 and lo > 1)
+    print(f"c: x{c_value:.3f} ({lo:.3f}-{hi:.3f}), all yeast; fails if above 1.10 with the lower end above 1")
     full, clean = both(a.many, load)
-    marks["d"] = clean <= 0.01
+    ends = [interval(lambda ds, i=i: both(a.many, ds)[i]) for i in (0, 1)]
+    marks["d"] = clean <= 0.01 and max(hi for _, hi in ends) <= 0.015
     k1 = both(a.one, load)
-    print("d: {:.2%} ({:.2%}-{:.2%}) without sharers, limit 1.0%, DECIDES; k=1 {:.2%}".format(
-        clean, *interval(lambda ds: both(a.many, ds)[1]), k1[1]))
-    print("   {:.2%} ({:.2%}-{:.2%}) all yeast, not judged; k=1 {:.2%}".format(full, *interval(lambda ds: both(a.many, ds)[0]), k1[0]))
+    print("d: {:.2%} ({:.2%}-{:.2%}) without sharers, limit 1.0%; k=1 {:.2%}".format(clean, *ends[1], k1[1]))
+    print("   {:.2%} ({:.2%}-{:.2%}) all yeast; k=1 {:.2%}; both upper ends at most 1.5%".format(full, *ends[0], k1[0]))
     print(*(f"{m} {'pass' if ok else 'FAIL'}" for m, ok in marks.items()), "=>", "PASS" if all(marks.values()) else "FAIL")
 
 
