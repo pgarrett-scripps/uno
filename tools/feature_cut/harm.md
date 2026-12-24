@@ -13,3 +13,7 @@ Marks (from the lead's note): median over the 36 units at least 0.98, at 5% and 
 Load group = the 6 (Astral) or 12 (DirectMS1) units of one load, both input arms, median, at 5% and at 2%. Each input
 arm is printed too, without a mark. Yardstick: base with seed s+1 / base with seed s.
 If a group fails the cut is not adjusted.
+
+Reading, fixed by the lead on 2026-12-24 before any of these searches had been read: PASS = the option can be used on
+any run. FAIL = it is offered only for runs with more than 100,000 features. Either way the arm is not changed, no new
+variant is tried on these files, and the PXD030780 confirmation goes ahead.
