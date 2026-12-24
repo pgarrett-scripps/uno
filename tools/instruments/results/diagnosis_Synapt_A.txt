@@ -1,0 +1,109 @@
+ref_Synapt_A.tsv: 5358 reference ions
+
+== local: 2035008 features, 82% charge 2+
+  a feature at the right charge and time: 71.3% within 30 ppm, 66.4% within 10 ppm; above chance 68.5%
+  mass error: centre -0.72 ppm, SD 5.10 ppm; outside uno's 10 ppm 4.6%; intensity rank of the reference features (25/50/75/95%): 0.1%/0.2%/0.5%/1.6%
+  none                                     2035008 features (100.0%), reference ions kept 100.0%
+  charge 2+                                1669376 features (82.0%), reference ions kept 100.0%
+  scans 3+                                 1431315 features (70.3%), reference ions kept  98.5%
+  scans 5+                                  170052 features ( 8.4%), reference ions kept  84.8%
+  isotopes 3+                               147695 features ( 7.3%), reference ions kept  60.7%
+  isotopes 4+                                14435 features ( 0.7%), reference ions kept  29.1%
+  isotope score 0.9+                        175522 features ( 8.6%), reference ions kept  50.4%
+  combined 0.85+                             58408 features ( 2.9%), reference ions kept   6.1%
+  2+, 3 isotopes, 3 scans                   119452 features ( 5.9%), reference ions kept  60.6%
+  2+, 3 isotopes, 5 scans                    29894 features ( 1.5%), reference ions kept  56.0%
+  Bruker gate                                  383 features ( 0.0%), reference ions kept   2.1%
+  top 400k                                  401052 features (19.7%), reference ions kept  99.9%
+  top 400k, 2+, 3 scans                     260241 features (12.8%), reference ions kept  98.4%
+  top 400k, 2+, 3 isotopes, 3 scans          56528 features ( 2.8%), reference ions kept  60.6%
+  top 200k                                  200067 features ( 9.8%), reference ions kept  99.8%
+  top 200k, 2+, 3 scans                     131429 features ( 6.5%), reference ions kept  98.3%
+  top 100k                                  100082 features ( 4.9%), reference ions kept  99.3%
+  top 100k, 2+, 3 scans                      67095 features ( 3.3%), reference ions kept  97.8%
+  top 100k, 2+, 3 isotopes, 3 scans          20703 features ( 1.0%), reference ions kept  60.5%
+  top 50k                                    50050 features ( 2.5%), reference ions kept  97.5%
+  top 50k, 2+, 3 scans                       35053 features ( 1.7%), reference ions kept  96.2%
+  top 25k                                    25012 features ( 1.2%), reference ions kept  91.9%
+  top 25k, 2+, 3 scans                       18378 features ( 0.9%), reference ions kept  91.0%
+
+== gaussian: 2446770 features, 82% charge 2+
+  a feature at the right charge and time: 87.6% within 30 ppm, 84.8% within 10 ppm; above chance 84.8%
+  mass error: centre -0.12 ppm, SD 2.42 ppm; outside uno's 10 ppm 0.0%; intensity rank of the reference features (25/50/75/95%): 0.1%/0.2%/0.3%/0.7%
+  none                                     2446770 features (100.0%), reference ions kept 100.0%
+  charge 2+                                1999622 features (81.7%), reference ions kept 100.0%
+  scans 3+                                 1849880 features (75.6%), reference ions kept  99.8%
+  scans 5+                                  361039 features (14.8%), reference ions kept  98.0%
+  isotopes 3+                               234409 features ( 9.6%), reference ions kept  84.0%
+  isotopes 4+                                32055 features ( 1.3%), reference ions kept  55.2%
+  isotope score 0.9+                        202659 features ( 8.3%), reference ions kept  79.7%
+  combined 0.85+                             57264 features ( 2.3%), reference ions kept  21.8%
+  2+, 3 isotopes, 3 scans                   197417 features ( 8.1%), reference ions kept  84.0%
+  2+, 3 isotopes, 5 scans                    78172 features ( 3.2%), reference ions kept  83.3%
+  Bruker gate                                 1338 features ( 0.1%), reference ions kept  14.5%
+  top 400k                                  400366 features (16.4%), reference ions kept 100.0%
+  top 400k, 2+, 3 scans                     282293 features (11.5%), reference ions kept  99.8%
+  top 400k, 2+, 3 isotopes, 3 scans          82904 features ( 3.4%), reference ions kept  84.0%
+  top 200k                                  200331 features ( 8.2%), reference ions kept  99.8%
+  top 200k, 2+, 3 scans                     144606 features ( 5.9%), reference ions kept  99.6%
+  top 100k                                  100030 features ( 4.1%), reference ions kept  99.6%
+  top 100k, 2+, 3 scans                      74763 features ( 3.1%), reference ions kept  99.4%
+  top 100k, 2+, 3 isotopes, 3 scans          31850 features ( 1.3%), reference ions kept  83.9%
+  top 50k                                    50029 features ( 2.0%), reference ions kept  99.1%
+  top 50k, 2+, 3 scans                       39626 features ( 1.6%), reference ions kept  99.0%
+  top 25k                                    25007 features ( 1.0%), reference ions kept  97.1%
+  top 25k, 2+, 3 scans                       21138 features ( 0.9%), reference ions kept  97.0%
+
+== segment: 2435507 features, 82% charge 2+
+  a feature at the right charge and time: 87.6% within 30 ppm, 84.8% within 10 ppm; above chance 84.8%
+  mass error: centre -0.12 ppm, SD 2.42 ppm; outside uno's 10 ppm 0.0%; intensity rank of the reference features (25/50/75/95%): 0.1%/0.2%/0.3%/0.7%
+  none                                     2435507 features (100.0%), reference ions kept 100.0%
+  charge 2+                                1992358 features (81.8%), reference ions kept 100.0%
+  scans 3+                                 1840134 features (75.6%), reference ions kept  99.8%
+  scans 5+                                  357651 features (14.7%), reference ions kept  98.0%
+  isotopes 3+                               232473 features ( 9.5%), reference ions kept  84.0%
+  isotopes 4+                                31733 features ( 1.3%), reference ions kept  55.2%
+  isotope score 0.9+                        202085 features ( 8.3%), reference ions kept  79.7%
+  combined 0.85+                             57194 features ( 2.3%), reference ions kept  21.8%
+  2+, 3 isotopes, 3 scans                   196238 features ( 8.1%), reference ions kept  84.0%
+  2+, 3 isotopes, 5 scans                    77564 features ( 3.2%), reference ions kept  83.2%
+  Bruker gate                                 1333 features ( 0.1%), reference ions kept  14.5%
+  top 400k                                  400107 features (16.4%), reference ions kept 100.0%
+  top 400k, 2+, 3 scans                     282153 features (11.6%), reference ions kept  99.8%
+  top 400k, 2+, 3 isotopes, 3 scans          82820 features ( 3.4%), reference ions kept  84.0%
+  top 200k                                  200196 features ( 8.2%), reference ions kept  99.8%
+  top 200k, 2+, 3 scans                     144535 features ( 5.9%), reference ions kept  99.6%
+  top 100k                                  100120 features ( 4.1%), reference ions kept  99.6%
+  top 100k, 2+, 3 scans                      74839 features ( 3.1%), reference ions kept  99.4%
+  top 100k, 2+, 3 isotopes, 3 scans          31863 features ( 1.3%), reference ions kept  83.9%
+  top 50k                                    50020 features ( 2.1%), reference ions kept  99.1%
+  top 50k, 2+, 3 scans                       39624 features ( 1.6%), reference ions kept  99.0%
+  top 25k                                    25011 features ( 1.0%), reference ions kept  97.1%
+  top 25k, 2+, 3 scans                       21140 features ( 0.9%), reference ions kept  97.0%
+
+== profile: 2370133 features, 82% charge 2+
+  a feature at the right charge and time: 87.5% within 30 ppm, 84.9% within 10 ppm; above chance 84.9%
+  mass error: centre -0.16 ppm, SD 2.44 ppm; outside uno's 10 ppm 0.0%; intensity rank of the reference features (25/50/75/95%): 0.1%/0.2%/0.3%/0.8%
+  none                                     2370133 features (100.0%), reference ions kept 100.0%
+  charge 2+                                1936167 features (81.7%), reference ions kept 100.0%
+  scans 3+                                 1775327 features (74.9%), reference ions kept  99.8%
+  scans 5+                                  327534 features (13.8%), reference ions kept  97.5%
+  isotopes 3+                               217045 features ( 9.2%), reference ions kept  82.2%
+  isotopes 4+                                28584 features ( 1.2%), reference ions kept  52.6%
+  isotope score 0.9+                        196780 features ( 8.3%), reference ions kept  77.4%
+  combined 0.85+                             57635 features ( 2.4%), reference ions kept  20.7%
+  2+, 3 isotopes, 3 scans                   181304 features ( 7.6%), reference ions kept  82.1%
+  2+, 3 isotopes, 5 scans                    68464 features ( 2.9%), reference ions kept  81.1%
+  Bruker gate                                 1245 features ( 0.1%), reference ions kept  13.6%
+  top 400k                                  401131 features (16.9%), reference ions kept 100.0%
+  top 400k, 2+, 3 scans                     278504 features (11.8%), reference ions kept  99.8%
+  top 400k, 2+, 3 isotopes, 3 scans          77769 features ( 3.3%), reference ions kept  82.1%
+  top 200k                                  200349 features ( 8.5%), reference ions kept  99.8%
+  top 200k, 2+, 3 scans                     142237 features ( 6.0%), reference ions kept  99.6%
+  top 100k                                  100081 features ( 4.2%), reference ions kept  99.6%
+  top 100k, 2+, 3 scans                      73616 features ( 3.1%), reference ions kept  99.5%
+  top 100k, 2+, 3 isotopes, 3 scans          29923 features ( 1.3%), reference ions kept  82.1%
+  top 50k                                    50003 features ( 2.1%), reference ions kept  99.1%
+  top 50k, 2+, 3 scans                       38991 features ( 1.6%), reference ions kept  99.0%
+  top 25k                                    25019 features ( 1.1%), reference ions kept  96.8%
+  top 25k, 2+, 3 scans                       20910 features ( 0.9%), reference ions kept  96.8%
