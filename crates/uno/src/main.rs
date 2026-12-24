@@ -401,6 +401,26 @@ fn main() -> Result<()> {
     };
     config.scoring.validate().map_err(anyhow::Error::msg)?;
     config.apply_cli_seed(cli.seed);
+    if config.scoring.consensus_passes > 1 {
+        anyhow::ensure!(
+            cli.out_peptide_scores.is_none(),
+            "--out-peptide-scores describes a single scoring pass; it cannot be combined with scoring.consensus_passes > 1"
+        );
+        if cli.matrix.is_some() || cli.matrix_long.is_some() {
+            log::warn!("scoring.consensus_passes has only been tested on single-run input");
+        }
+        let quant = [
+            &cli.out_peptides,
+            &cli.out_lfq,
+            &cli.out_abundance,
+            &cli.out_quant_evidence,
+        ];
+        if quant.iter().any(|p| p.is_some()) || cli.matrix_batch_out.is_some() {
+            log::warn!(
+                "scoring.consensus_passes has been validated for the protein list only, not for quantification outputs"
+            );
+        }
+    }
     if std::env::var_os("UNO_ML_LIGHTGBM").is_some() && !uno_core::lightgbm::AVAILABLE {
         anyhow::bail!(
             "UNO_ML_LIGHTGBM is set, but this uno was built without LightGBM; rebuild on Linux \
@@ -416,7 +436,7 @@ fn main() -> Result<()> {
 
     if let Some(out) = &cli.matrix_batch_out {
         search_batch(&cli, &config, out)?;
-        return write_manifest(&cli, &config, None, &out.join("run"));
+        return write_manifest(&cli, &config, None, &[], &out.join("run"));
     }
 
     let matrix_min_runs = cli
@@ -508,7 +528,7 @@ fn main() -> Result<()> {
     );
 
     let models = load_models(&cli)?;
-    search_loaded(&cli, &config, &matrix, &db, &models, None)?;
+    let passes = search_loaded(&cli, &config, &matrix, &db, &models, None)?;
     if cli.dump_candidate_peptides.is_some() {
         return Ok(());
     }
@@ -526,7 +546,7 @@ fn main() -> Result<()> {
         Some(output) => {
             let min_runs =
                 (cli.matrix.is_some() || cli.matrix_long.is_some()).then_some(matrix_min_runs);
-            write_manifest(&cli, &config, min_runs, output)
+            write_manifest(&cli, &config, min_runs, &passes, output)
         }
         None => Ok(()),
     }
@@ -545,6 +565,7 @@ fn write_manifest(
     cli: &Cli,
     config: &Config,
     matrix_min_runs: Option<u32>,
+    passes: &[uno_core::consensus::PassSummary],
     output: &std::path::Path,
 ) -> Result<()> {
     let mut inputs = serde_json::Map::new();
@@ -578,6 +599,7 @@ fn write_manifest(
             },
             "effective_config": config,
             "koth_config_toml": koth,
+            "consensus_passes": passes,
             "matrix_min_runs": matrix_min_runs,
             "rt_source": if cli.rt_library.is_some() { "library" }
                 else if cli.rt_model.is_some() { "custom model" } else { "bundled" },
@@ -666,7 +688,7 @@ fn search_loaded(
     db: &PeptideDb,
     models: &Models,
     dir: Option<&std::path::Path>,
-) -> Result<()> {
+) -> Result<Vec<uno_core::consensus::PassSummary>> {
     let out_proteins = dir
         .map(|p| p.join("proteins.tsv"))
         .or_else(|| cli.out_proteins.clone());
@@ -711,7 +733,7 @@ fn search_loaded(
             seen.len(),
             path.display()
         );
-        return Ok(());
+        return Ok(Vec::new());
     }
 
     let t = Instant::now();
@@ -985,7 +1007,7 @@ fn search_loaded(
         }
     }
 
-    Ok(())
+    Ok(result.passes)
 }
 
 #[cfg(test)]
@@ -1079,7 +1101,7 @@ fn search_batch(cli: &Cli, config: &Config, out: &std::path::Path) -> Result<()>
             let matrix = bundle.load_run(r.run_id)?;
             let dir = out.join(format!("run{:03}", r.run_id));
             std::fs::create_dir_all(&dir)?;
-            search_loaded(cli, config, &matrix, &db, &models, Some(&dir))?;
+            let passes = search_loaded(cli, config, &matrix, &db, &models, Some(&dir))?;
             let mut reader = csv::ReaderBuilder::new()
                 .delimiter(b'\t')
                 .from_path(dir.join("proteins.tsv"))?;
@@ -1096,7 +1118,7 @@ fn search_batch(cli: &Cli, config: &Config, out: &std::path::Path) -> Result<()>
                     }
                 }
             }
-            runs.push(serde_json::json!({"run_id":r.run_id,"name":r.name,"seconds":started.elapsed().as_secs_f64(),"n_features":matrix.len(),"directory":dir}));
+            runs.push(serde_json::json!({"run_id":r.run_id,"name":r.name,"seconds":started.elapsed().as_secs_f64(),"n_features":matrix.len(),"consensus_passes":passes,"directory":dir}));
         }
         Ok(())
     })?;

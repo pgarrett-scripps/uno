@@ -112,6 +112,29 @@ is a pure function of input and seed. `uno --help` lists every flag.
 
 Targets and decoys are both written; filter on `decoy = 0` and `q_value`.
 
+`scoring.consensus_passes = 3` runs the scoring stage three times with different seeds
+and reports one list from the mean scores, for about twice the CPU time. It is off by
+default. On 17 Orbitrap Astral HeLa runs held out for the purpose (2 to 50 ng, one
+study), the 1% protein list was 22% longer (95% interval 14 to 26%) and its entrapment
+estimate of the error rate was 0.5%, against 0.4% with one pass. An earlier test on 18
+held-out 5-minute HeLa gradients did not pass: the list was only 3% longer, and the
+estimated error at 1 to 10 ng was 1.8%, as it was with one pass (1.9%). It is not worth
+using there.
+
+With `scoring.consensus_passes` above 1, `binomial_score`, `coverage` and
+`observed_peptides` are means over the scoring passes (0 where a pass did not list the
+protein; `observed_peptides` is rounded), so `observed_peptides` is not a count of
+distinct peptides and can be 0 for a protein seen in a minority of passes.
+`mean_rt_diff` averages only the passes that listed the protein. Protein
+groups use peptides reported by more than half of the passes; a protein with none uses
+the peptides of the pass that scored it highest. Only the protein list has been
+validated with several passes, not the quantification outputs.
+
+At 200 pg load the entrapment estimate of the error rate on the 1% protein list rose
+with three passes: from 0.6% to 0.8% on biosaur2 features and from 1.1% to 1.6% on raw
+input, on only a few entrapment proteins per search. Error control with several passes
+is unproven at that load.
+
 Each search also writes `<first output>.manifest.json`: the uno version, seeds, the
 settings the search used, any `UNO_*` environment variables, and a SHA-256 of every
 input file.

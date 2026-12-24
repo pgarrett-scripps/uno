@@ -45,6 +45,9 @@ seed = 0
 # rt_seed = 0          # RANSAC RT-calibration sampling
 # cv_seed = 0          # cross-validation fold assignment
 # classifier_seed = 0  # Sequoia/LightGBM sampling and LightGBM parameter search
+# Scoring passes combined into one protein list (1 = plain search). Passes keep the
+# decoys and change only the three stage seeds above. Each extra pass repeats scoring.
+consensus_passes = 1
 
 # Candidate peptides kept per feature (targets and decoys each, so up to 2*top_k
 # candidates per feature) before the discriminant. Too low silently drops real

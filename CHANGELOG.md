@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `scoring.consensus_passes` (default 1, off): run the scoring stage several
+  times on the same features, decoys, matches and RT predictions, changing only
+  the RT-fit, cross-validation and classifier seeds, and report one protein list
+  from the mean binomial scores with target-decoy pair competition and the usual
+  q-value. The run manifest lists each pass. With 1 the output is unchanged.
 - Add `--abundance-method ratio` (experimental) for `--out-abundance`: protein
   abundance from median pairwise peptide ratios between runs, aligned on the most
   common level across proteins. It lowers false changes but does not control them; see
