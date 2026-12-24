@@ -234,7 +234,11 @@ def one_file(key, shuffle):
         make = lambda r: dataset(r, runs, design, AMOUNT[kind], label.get)  # noqa: E731
         base = make(rows)
         want = E.development(diag)
-        assert np.allclose(base["Y"], want["Y"], atol=2e-3, equal_nan=True), "baseline differs from the archived ratio abundance"
+        # The table is rounded, which can move the mode of a run by about 0.002; proteins agree within 1e-5.
+        assert (np.isnan(base["Y"]) == np.isnan(want["Y"])).all(), "baseline has other values than the archive"
+        gap = base["Y"] - want["Y"]
+        offset = np.nanmedian(gap, 0)
+        assert np.abs(offset).max() < 5e-3 and np.nanmax(np.abs(gap - offset)) < 1e-4, "baseline differs from the archived ratio abundance"
         arms = {"1 baseline": measure(base, AMOUNT[kind]), "2 drop only": measure(make(kept), AMOUNT[kind]),
                 "3 drop + retry": measure(make(retried), AMOUNT[kind]), "4 profile-reassign": measure(make(moved), AMOUNT[kind]),
                 "5 control, 5 draws": average([measure(make(c), AMOUNT[kind]) for c, _ in control])}
