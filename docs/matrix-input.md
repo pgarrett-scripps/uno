@@ -135,6 +135,9 @@ columns follow `n_contributing_runs`. Pass KOTH's `intensity_matrix.tsv`, not
 `--matrix-min-runs 2` requires contributions from two original feature-finding
 runs, not merely two positive LFQ cells. `--profile-reassign` is an independent,
 opt-in operation on quantitative assignments after identification.
+It is not recommended with `ratio` abundance: on the development data (IonStar and
+PXD007683, three search seeds each) it gave 15% fewer true significant changes in total,
+and a higher ratio error in all six searches.
 
 ## Experimental extraction-quality evidence
 
