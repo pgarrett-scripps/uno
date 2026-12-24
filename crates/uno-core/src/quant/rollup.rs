@@ -1,4 +1,4 @@
-//! Ratio-based protein abundance, the opt-in alternative to summing intensities.
+//! Ratio-based protein abundance, the default of `--out-abundance`.
 //!
 //! A sum follows its most intense peptide, so one feature with a wrong identity can move
 //! a whole protein group. Here each pair of runs is compared through the median log ratio
@@ -114,13 +114,18 @@ fn run_levels(rows: &[&[f64]], n_runs: usize) -> Vec<Option<f64>> {
 }
 
 /// Abundance of each group in each run. `groups` holds each group's features as per-run
-/// intensities. Returns the abundances and the log2 offset removed from each run.
+/// intensities. Returns the abundances and the log2 offset removed from each run, or
+/// `None` if no group can compare two runs, as with a single run.
 ///
 /// A group keeps its total summed intensity over the runs that get a value. A run without
 /// a value, because it shares too few features with the others, is 0, uno's missing value.
-pub fn ratio_abundance(groups: &[Vec<&[f64]>], n_runs: usize) -> (Vec<Vec<f64>>, Vec<f64>) {
+#[allow(clippy::type_complexity)]
+pub fn ratio_abundance(groups: &[Vec<&[f64]>], n_runs: usize) -> Option<(Vec<Vec<f64>>, Vec<f64>)> {
     use rayon::prelude::*;
     let levels: Vec<Vec<Option<f64>>> = groups.par_iter().map(|g| run_levels(g, n_runs)).collect();
+    if levels.iter().flatten().all(Option::is_none) {
+        return None;
+    }
     let mut offsets: Vec<f64> = (0..n_runs)
         .map(|r| half_sample_mode(levels.iter().filter_map(|l| l[r]).collect()).unwrap_or(0.0))
         .collect();
@@ -148,7 +153,7 @@ pub fn ratio_abundance(groups: &[Vec<&[f64]>], n_runs: usize) -> (Vec<Vec<f64>>,
             linear.iter().map(|v| v * scale).collect()
         })
         .collect();
-    (values, offsets)
+    Some((values, offsets))
 }
 
 #[cfg(test)]
@@ -202,8 +207,30 @@ mod tests {
         ];
         let l = run_levels(&rows, 5);
         assert!(l[..3].iter().all(Option::is_some) && l[3..].iter().all(Option::is_none));
-        let (v, _) = ratio_abundance(&[rows.to_vec()], 5);
+        let (v, _) = ratio_abundance(&[rows.to_vec()], 5).unwrap();
         assert_eq!(v[0][3..], [0.0, 0.0]);
+    }
+
+    #[test]
+    fn without_two_comparable_runs_there_is_no_ratio() {
+        let one: [&[f64]; 2] = [&[1.0], &[2.0]];
+        assert!(ratio_abundance(&[one.to_vec()], 1).is_none());
+        // Two runs, but the second one is empty, or shares no feature with the first.
+        let empty: [&[f64]; 2] = [&[1.0, 0.0], &[2.0, 0.0]];
+        assert!(ratio_abundance(&[empty.to_vec()], 2).is_none());
+        let disjoint: [&[f64]; 2] = [&[1.0, 0.0], &[0.0, 2.0]];
+        assert!(ratio_abundance(&[disjoint.to_vec()], 2).is_none());
+        assert!(ratio_abundance(&[], 4).is_none());
+    }
+
+    #[test]
+    fn an_empty_run_is_missing_and_does_not_move_the_others() {
+        let full: [&[f64]; 2] = [&[4.0, 8.0], &[1.0, 2.0]];
+        let with_empty: [&[f64]; 2] = [&[4.0, 0.0, 8.0], &[1.0, 0.0, 2.0]];
+        let (a, _) = ratio_abundance(&[full.to_vec()], 2).unwrap();
+        let (b, _) = ratio_abundance(&[with_empty.to_vec()], 3).unwrap();
+        assert_eq!(b[0][1], 0.0);
+        assert!((a[0][0] - b[0][0]).abs() < 1e-9 && (a[0][1] - b[0][2]).abs() < 1e-9);
     }
 
     #[test]
@@ -213,7 +240,7 @@ mod tests {
             .map(|g| [100.0, if g < 7 { 200.0 } else { 800.0 }])
             .collect();
         let groups: Vec<Vec<&[f64]>> = rows.iter().map(|r| vec![&r[..]]).collect();
-        let (v, off) = ratio_abundance(&groups, 2);
+        let (v, off) = ratio_abundance(&groups, 2).unwrap();
         assert!((off[1] - off[0] - 1.0).abs() < 1e-9);
         assert!((v[0][1] / v[0][0] - 1.0).abs() < 1e-9);
         assert!((v[9][1] / v[9][0] - 4.0).abs() < 1e-9);

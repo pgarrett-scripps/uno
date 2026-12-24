@@ -14,6 +14,8 @@
 //! - [`profile_reassign`] — re-route a feature to the protein whose across-sample
 //!   profile it tracks, fixing mass+RT ties the ID stage couldn't (design-free:
 //!   uses variation, not condition labels).
+//! - [`group_abundance_ratio`] — each protein group's level per run from the ratios of
+//!   its peptides between runs, normalized across runs (the default).
 //! - [`group_abundance`] — sum each protein group's assigned peptides per run.
 
 use crate::database::PeptideDb;
@@ -25,7 +27,7 @@ use std::collections::{HashMap, HashSet};
 /// per-run evidence adapter. Exposed as `uno quant`.
 pub mod directms1;
 
-/// Ratio-based protein abundance (`--abundance-method ratio`).
+/// Ratio-based protein abundance, the default of `--out-abundance`.
 pub mod rollup;
 
 /// Feature-level competition for quant: each consensus feature may quantify for
@@ -354,13 +356,15 @@ pub fn group_abundance(
 
 /// [`group_abundance`] with [`rollup::ratio_abundance`] values in place of the sums.
 /// Same groups and peptide counts; also returns the log2 offset removed from each run.
+/// Without two comparable runs (a single run, for one) it keeps the sums and returns no
+/// offsets.
 #[allow(clippy::type_complexity)]
 pub fn group_abundance_ratio(
     matrix: &FeatureMatrix,
     peptides: &[PeptideHit],
     pep_group: &HashMap<u32, (bool, String)>,
     n_runs: usize,
-) -> (HashMap<String, (Vec<f64>, HashSet<u32>)>, Vec<f64>) {
+) -> (HashMap<String, (Vec<f64>, HashSet<u32>)>, Option<Vec<f64>>) {
     let mut out = group_abundance(matrix, peptides, pep_group, n_runs);
     let mut rows: std::collections::BTreeMap<&str, Vec<&[f64]>> = Default::default();
     for h in peptides {
@@ -371,13 +375,15 @@ pub fn group_abundance_ratio(
         }
     }
     let (names, groups): (Vec<&str>, Vec<_>) = rows.into_iter().unzip();
-    let (values, offsets) = rollup::ratio_abundance(&groups, n_runs);
+    let Some((values, offsets)) = rollup::ratio_abundance(&groups, n_runs) else {
+        return (out, None);
+    };
     for (name, v) in names.into_iter().zip(values) {
         if let Some(entry) = out.get_mut(name) {
             entry.0 = v;
         }
     }
-    (out, offsets)
+    (out, Some(offsets))
 }
 
 #[cfg(test)]
