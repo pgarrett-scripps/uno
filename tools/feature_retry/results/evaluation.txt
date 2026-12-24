@@ -1,0 +1,83 @@
+
+== ionstar0: 36919 features, 2297 dropped, 436 with a next-best candidate; 141 candidates skipped and 1 retries lost because the peptide was taken; 0 ambiguous and 1111 unlisted features
+  retry: accepted on targets 63/120, on decoys 168/316
+  control 1: accepted on targets 51/120, on decoys 179/314
+  control 2: accepted on targets 65/119, on decoys 165/311
+  control 3: accepted on targets 57/119, on decoys 169/313
+  control 4: accepted on targets 63/120, on decoys 152/314
+  control 5: accepted on targets 56/118, on decoys 178/312
+  1 baseline           Welch: human 45/1285 = 3.5%, true 1240, error 0.121 | treat 1.2: 3/1063 = 0.3%, true 1060 | same-condition calls 0/1.836e+04, within-condition SD 0.0929
+  2 drop only          Welch: human 24/1282 = 1.9%, true 1258, error 0.126 | treat 1.2: 4/1074 = 0.4%, true 1070 | same-condition calls 0/1.836e+04, within-condition SD 0.0941
+  3 drop + retry       Welch: human 23/1288 = 1.8%, true 1265, error 0.123 | treat 1.2: 4/1081 = 0.4%, true 1077 | same-condition calls 0/1.836e+04, within-condition SD 0.0943
+  4 profile-reassign   Welch: human 22/1027 = 2.1%, true 1005, error 0.198 | treat 1.2: 2/866 = 0.2%, true 864 | same-condition calls 0/1.828e+04, within-condition SD 0.0941
+  5 control, 5 draws   Welch: human 24.8/1273 = 1.9%, true 1248, error 0.124 | treat 1.2: 3.8/1070 = 0.4%, true 1067 | same-condition calls 0.2/1.836e+04, within-condition SD 0.0937
+
+== ionstar1: 36783 features, 2302 dropped, 452 with a next-best candidate; 152 candidates skipped and 1 retries lost because the peptide was taken; 0 ambiguous and 1119 unlisted features
+  retry: accepted on targets 66/122, on decoys 182/330
+  control 1: accepted on targets 68/122, on decoys 185/328
+  control 2: accepted on targets 68/121, on decoys 182/324
+  control 3: accepted on targets 67/122, on decoys 179/327
+  control 4: accepted on targets 60/122, on decoys 179/327
+  control 5: accepted on targets 60/121, on decoys 171/325
+  1 baseline           Welch: human 41/1225 = 3.3%, true 1184, error 0.124 | treat 1.2: 2/1028 = 0.2%, true 1026 | same-condition calls 0/1.776e+04, within-condition SD 0.0934
+  2 drop only          Welch: human 21/1233 = 1.7%, true 1212, error 0.125 | treat 1.2: 1/1021 = 0.1%, true 1020 | same-condition calls 0/1.775e+04, within-condition SD 0.0949
+  3 drop + retry       Welch: human 23/1240 = 1.9%, true 1217, error 0.125 | treat 1.2: 1/1021 = 0.1%, true 1020 | same-condition calls 0/1.775e+04, within-condition SD 0.0949
+  4 profile-reassign   Welch: human 20/931 = 2.1%, true 911, error 0.204 | treat 1.2: 2/833 = 0.2%, true 831 | same-condition calls 1/1.77e+04, within-condition SD 0.0935
+  5 control, 5 draws   Welch: human 29.2/1247 = 2.3%, true 1218, error 0.126 | treat 1.2: 1/1025 = 0.1%, true 1024 | same-condition calls 0.4/1.775e+04, within-condition SD 0.0930
+
+== ionstar2: 36783 features, 2322 dropped, 424 with a next-best candidate; 146 candidates skipped and 2 retries lost because the peptide was taken; 0 ambiguous and 1198 unlisted features
+  retry: accepted on targets 58/117, on decoys 177/307
+  control 1: accepted on targets 57/117, on decoys 176/305
+  control 2: accepted on targets 56/117, on decoys 179/302
+  control 3: accepted on targets 54/114, on decoys 178/306
+  control 4: accepted on targets 53/117, on decoys 175/302
+  control 5: accepted on targets 53/114, on decoys 176/302
+  1 baseline           Welch: human 34/1220 = 2.8%, true 1186, error 0.123 | treat 1.2: 0/1064 = 0.0%, true 1064 | same-condition calls 0/1.88e+04, within-condition SD 0.0930
+  2 drop only          Welch: human 32/1254 = 2.6%, true 1222, error 0.121 | treat 1.2: 0/1057 = 0.0%, true 1057 | same-condition calls 0/1.88e+04, within-condition SD 0.0952
+  3 drop + retry       Welch: human 32/1276 = 2.5%, true 1244, error 0.122 | treat 1.2: 1/1067 = 0.1%, true 1066 | same-condition calls 0/1.88e+04, within-condition SD 0.0947
+  4 profile-reassign   Welch: human 41/1065 = 3.8%, true 1024, error 0.190 | treat 1.2: 13/938 = 1.4%, true 925 | same-condition calls 0/1.871e+04, within-condition SD 0.0940
+  5 control, 5 draws   Welch: human 38.6/1266 = 3.0%, true 1228, error 0.122 | treat 1.2: 0.8/1056 = 0.1%, true 1055 | same-condition calls 0/1.88e+04, within-condition SD 0.0944
+
+== validation0: 36770 features, 4640 dropped, 629 with a next-best candidate; 88 candidates skipped and 5 retries lost because the peptide was taken; 0 ambiguous and 1703 unlisted features
+  retry: accepted on targets 97/335, on decoys 112/294
+  control 1: accepted on targets 95/334, on decoys 121/293
+  control 2: accepted on targets 89/332, on decoys 114/293
+  control 3: accepted on targets 92/326, on decoys 113/293
+  control 4: accepted on targets 87/334, on decoys 115/293
+  control 5: accepted on targets 90/330, on decoys 116/290
+  1 baseline           Welch: human 19/222 = 8.6%, true 203, error 0.219 | treat 1.2: 8/276 = 2.9%, true 268 | same-condition calls 0/1.109e+04, within-condition SD 0.1151
+  2 drop only          Welch: human 18/233 = 7.7%, true 215, error 0.252 | treat 1.2: 7/285 = 2.5%, true 278 | same-condition calls 1/1.109e+04, within-condition SD 0.1126
+  3 drop + retry       Welch: human 19/237 = 8.0%, true 218, error 0.246 | treat 1.2: 6/285 = 2.1%, true 279 | same-condition calls 0/1.109e+04, within-condition SD 0.1149
+  4 profile-reassign   Welch: human 16/206 = 7.8%, true 190, error 0.258 | treat 1.2: 6/258 = 2.3%, true 252 | same-condition calls 0/1.096e+04, within-condition SD 0.1198
+  5 control, 5 draws   Welch: human 20.2/235.4 = 8.5%, true 215.2, error 0.248 | treat 1.2: 7.4/284.2 = 2.6%, true 276.8 | same-condition calls 0/1.109e+04, within-condition SD 0.1128
+
+== validation1: 35428 features, 4369 dropped, 554 with a next-best candidate; 68 candidates skipped and 4 retries lost because the peptide was taken; 0 ambiguous and 1686 unlisted features
+  retry: accepted on targets 54/265, on decoys 117/289
+  control 1: accepted on targets 58/263, on decoys 113/286
+  control 2: accepted on targets 59/263, on decoys 108/288
+  control 3: accepted on targets 60/263, on decoys 101/286
+  control 4: accepted on targets 60/259, on decoys 95/287
+  control 5: accepted on targets 65/261, on decoys 107/285
+  1 baseline           Welch: human 2/130 = 1.5%, true 128, error 0.221 | treat 1.2: 4/203 = 2.0%, true 199 | same-condition calls 1/9978, within-condition SD 0.1208
+  2 drop only          Welch: human 6/150 = 4.0%, true 144, error 0.231 | treat 1.2: 4/219 = 1.8%, true 215 | same-condition calls 0/9978, within-condition SD 0.1150
+  3 drop + retry       Welch: human 7/148 = 4.7%, true 141, error 0.216 | treat 1.2: 4/220 = 1.8%, true 216 | same-condition calls 0/9978, within-condition SD 0.1132
+  4 profile-reassign   Welch: human 7/147 = 4.8%, true 140, error 0.329 | treat 1.2: 8/202 = 4.0%, true 194 | same-condition calls 0/9855, within-condition SD 0.1207
+  5 control, 5 draws   Welch: human 6.2/161 = 3.8%, true 154.8, error 0.233 | treat 1.2: 4/221.2 = 1.8%, true 217.2 | same-condition calls 0.2/9978, within-condition SD 0.1140
+
+== validation2: 34580 features, 4339 dropped, 545 with a next-best candidate; 58 candidates skipped and 5 retries lost because the peptide was taken; 0 ambiguous and 1723 unlisted features
+  retry: accepted on targets 57/249, on decoys 97/296
+  control 1: accepted on targets 59/249, on decoys 101/295
+  control 2: accepted on targets 55/245, on decoys 101/296
+  control 3: accepted on targets 47/247, on decoys 92/292
+  control 4: accepted on targets 52/245, on decoys 96/294
+  control 5: accepted on targets 51/247, on decoys 92/292
+  1 baseline           Welch: human 1/104 = 1.0%, true 103, error 0.252 | treat 1.2: 2/192 = 1.0%, true 190 | same-condition calls 0/9630, within-condition SD 0.1134
+  2 drop only          Welch: human 7/132 = 5.3%, true 125, error 0.255 | treat 1.2: 0/189 = 0.0%, true 189 | same-condition calls 0/9630, within-condition SD 0.1123
+  3 drop + retry       Welch: human 5/122 = 4.1%, true 117, error 0.248 | treat 1.2: 0/188 = 0.0%, true 188 | same-condition calls 0/9630, within-condition SD 0.1129
+  4 profile-reassign   Welch: human 10/161 = 6.2%, true 151, error 0.282 | treat 1.2: 3/191 = 1.6%, true 188 | same-condition calls 1/9510, within-condition SD 0.1187
+  5 control, 5 draws   Welch: human 6.2/129 = 4.8%, true 122.8, error 0.252 | treat 1.2: 0/188 = 0.0%, true 188 | same-condition calls 0/9630, within-condition SD 0.1114
+
+VERDICT (files of 6 in which the arm beats the baseline / the control / both)
+  2 drop only          1 / 0 / 0 (reported, not judged)
+  3 drop + retry       1 / 3 / 1: not useful
+  4 profile-reassign   0 / 0 / 0 (reported, not judged)
