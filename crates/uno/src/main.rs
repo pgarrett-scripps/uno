@@ -318,8 +318,9 @@ struct Cli {
     /// protein less. Its values are normalized: do not normalize them again or compare them
     /// with `sum`. `sum` adds raw intensities and gives the values of uno 0.1.0. Ratios need
     /// two runs: without this option, a single run (and every run of `--matrix-batch-out`)
-    /// gets `sum` with a warning; asking for `ratio` there is an error. In its one test (PXD028735, 4 against 4 runs, nominal 5% FDR) `ratio` lowered the share of
-    /// significant calls that were false from 41-42% to 8-11%; it does not control it. See
+    /// gets `sum` with a warning; asking for `ratio` there is an error. In its one test
+    /// (PXD028735, 4 against 4 runs, nominal 5% FDR) `ratio` lowered the share of significant
+    /// calls that were false from 41-42% to 8-11%; it does not control it. See
     /// docs/matrix-input.md.
     #[arg(long, value_enum)]
     abundance_method: Option<AbundanceMethod>,
