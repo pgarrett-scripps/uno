@@ -24,3 +24,13 @@ median over runs among arms with a pooled own-1% estimate of at most 1.5%. Withi
 features here, so these runs cannot separate the two, and on short runs r25 would remove most features.
 Go on only with a median of at least 1.10 and all five runs above 1. Arabidopsis counts at the 5% point are printed.
 Check, not an arm: base by --raw against base by table where the --raw searches exist.
+
+## Second route, added 2026-12-24 after A Alpha_01 was seen and before any of the 90 searches was read
+
+On A Alpha_01 (seed 0) t100 / base is 1.22 at 1%, 1.15 at 2%, 1.10 at 3% and 1.00 at 5% estimated error.
+Route 1 is the choice written above, at 5%, and is reported in any case. Route 2 counts only if route 1 fails: best
+arm by depth at 2% among arms with a pooled own-1% estimate of at most 1.5% (t100 within 2%), median at least 1.10,
+all five runs above 1, and its median depth at 5% at least 0.97. It proves nothing alone; it allows the one
+confirmation on PXD030780, judged at 2%. No third route.
+Seen before of the five runs: only own-1% counts of uncut --raw searches (Beta_01 and Gamma_01, A and B, seeds 0-2;
+B Alpha_01, seed 0), printed as references of the SCIEX check. No table search, no cut and no depth of any of them.

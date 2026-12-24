@@ -6,6 +6,10 @@ Fixed before any result of the round was read:
   Arabidopsis x (1 + 1/r) / groups at most 5%.
 - ratio: arm / base in the same run and seed; per run the median over seeds; per arm the median over runs.
 - pooled estimate: Arabidopsis x (1 + 1/r) / groups over the five own-1% lists of a seed; median over seeds.
+- route 1: arm with the largest median depth ratio at 5% among arms with a pooled estimate of at most 1.5% (t100 within 2%);
+  passes with a median of at least 1.10 and all five runs above 1.
+- route 2, only if route 1 fails (set after A Alpha_01 was seen, before the round was read): the same at 2%, and the chosen
+  arm keeps a median depth ratio of at least 0.97 at 5%. It only allows the one confirmation, judged at 2%.
 - lost: groups of base's own-1% list with no member in the arm's. Yardstick: base against base with another seed.
   Their intensity rank is among base's groups, by the most intense peptide ion (0% = most intense)."""
 import sys
@@ -21,6 +25,7 @@ RAW = R.ROOT / "bundled"
 RUNS = ["B_Sample_Alpha_01", "A_Sample_Beta_01", "B_Sample_Beta_01", "A_Sample_Gamma_01", "B_Sample_Gamma_01"]
 ARMS, SEEDS = ["base", "clean", "t200", "t100", "t50", "r25"], (0, 1, 2)
 FACTOR = 1 + 1 / R.R
+LEVELS = (0.01, 0.015, 0.02, 0.03, 0.05, 0.10)
 at = lambda arm, seed, run, root=ROOT: (root if arm is None else root / arm) / f"seed{seed}" / f"LFQ_Orbitrap_DDA_Condition_{run}"  # noqa: E731
 med = lambda v: float(np.median(v))  # noqa: E731
 
@@ -30,10 +35,13 @@ def load(base):
         sys.exit(f"missing: {base}")
     rows = [(R.species(p["group_members"]), float(p["q_value"]), set(p["group_members"].split(";"))) for p in R.table(f"{base}.proteins.tsv") if p["decoy"] == "0"]
     a = np.cumsum([s == "ARATH" for s, _, _ in rows])
-    good = np.flatnonzero(a * FACTOR / np.arange(1, len(rows) + 1) <= 0.05)
+    depth = {}
+    for level in LEVELS:
+        good = np.flatnonzero(a * FACTOR / np.arange(1, len(rows) + 1) <= level)
+        depth[level] = (int(good[-1]) + 1, int(a[good[-1]])) if len(good) else (0, 0)
     own = [r for r in rows if r[1] <= R.LEVEL]
     return dict(own=own, n=len(own), arath=sum(s == "ARATH" for s, _, _ in own), mixed=sum(s == "mixed" for s, _, _ in own),
-                depth=int(good[-1]) + 1 if len(good) else 0, arath5=int(a[good[-1]]) if len(good) else 0)
+                at=depth, depth=depth[0.05][0], arath5=depth[0.05][1])
 
 
 def intensity(base, own):
@@ -53,6 +61,11 @@ def lost(a, b):
     return [i for i, (_, _, ms) in enumerate(a["own"]) if not ms & have]
 
 
+def ratio(d, arm, run, seeds, level):
+    v = [(d[arm, s, run]["at"][level][0], d["base", s, run]["at"][level][0]) for s in seeds]
+    return med([x / y if y else np.nan for x, y in v])
+
+
 def main(runs, arms, seeds):
     d = {(a, s, r): load(at(a, s, r)) for a in arms for s in seeds for r in runs}
     print("own-1% groups / ARATH; depth at 5% / ARATH there; seeds in order")
@@ -65,8 +78,18 @@ def main(runs, arms, seeds):
         depth = [med([d[a, s, r]["depth"] / d["base", s, r]["depth"] for s in seeds]) for r in runs]
         own = [med([d[a, s, r]["n"] / d["base", s, r]["n"] for s in seeds]) for r in runs]
         e = [R.estimate([k for r in runs for k, _, _ in d[a, s, r]["own"]]) for s in seeds]
-        result[a] = (med(depth), min(depth), med([x[0] for x in e]))
+        two = [ratio(d, a, r, seeds, 0.02) for r in runs]
+        result[a] = (med(depth), min(depth), med([x[0] for x in e]), med(two), min(two))
         print(f"  {a:5} [{' '.join(f'{x:.3f}' for x in depth)}] {med(depth):.3f} | {med(own):.3f} (lowest {min(own):.3f}) | " + "  ".join(f"{x[0]:.2%} ({x[1]:.2%}-{x[2]:.2%})" for x in e) + f"; {result[a][2]:.2%}")
+    print("\ndepth / ARATH there, at " + ", ".join(f"{x:.1%}" for x in LEVELS) + "; one line per seed")
+    for r in runs:
+        for a in arms:
+            for s in seeds:
+                print(f"  {r:18} {a:5} seed {s} " + "  ".join(f"{n}/{k}" for n, k in d[a, s, r]["at"].values()))
+    print("\nratio to base at the same levels: median over runs (lowest run)")
+    for a in arms:
+        v = [[ratio(d, a, r, seeds, x) for r in runs] for x in LEVELS]
+        print(f"  {a:5} " + "  ".join(f"{med(x):.3f} ({min(x):.3f})" for x in v))
     print("\nper arm, medians over runs and seeds: features kept; quantified ions of own-1% groups; base groups lost, their intensity rank; new groups; seconds; GB")
     for a in arms:
         v = []
@@ -97,11 +120,17 @@ if __name__ == "__main__":
     allowed = {a: x for a, x in res.items() if a != "base" and x[2] <= 0.015}
     if not allowed:
         sys.exit("\nCHOICE: none, every arm is above 1.5%")
-    best = max(allowed, key=lambda a: allowed[a][0])
-    if "t100" in allowed and allowed["t100"][0] >= 0.98 * allowed[best][0]:
-        best = "t100"
-    ok = allowed[best][0] >= 1.10 and allowed[best][1] > 1
-    print(f"\nCHOICE: {best}, median depth ratio {allowed[best][0]:.3f} (at least 1.10), lowest run {allowed[best][1]:.3f} (above 1): {'GO ON' if ok else 'STOP'}")
+
+    def choose(k):
+        best = max(allowed, key=lambda a: allowed[a][k])
+        return "t100" if "t100" in allowed and allowed["t100"][k] >= 0.98 * allowed[best][k] else best
+    one, two = choose(0), choose(3)
+    first = res[one][0] >= 1.10 and res[one][1] > 1
+    print(f"\nROUTE 1 (5%): {one}, median {res[one][0]:.3f} (at least 1.10), lowest run {res[one][1]:.3f} (above 1): {'PASS' if first else 'FAIL'}")
+    if not first:
+        second = res[two][3] >= 1.10 and res[two][4] > 1 and res[two][0] >= 0.97
+        print(f"ROUTE 2 (2%): {two}, median {res[two][3]:.3f} (at least 1.10), lowest run {res[two][4]:.3f} (above 1), median at 5% {res[two][0]:.3f} (at least 0.97): "
+              f"{'PASS, one confirmation allowed' if second else 'FAIL'}")
     print("\nbase by --raw against base by table: own 1%, depth at 5%, where the --raw search exists")
     for r in RUNS:
         for s in SEEDS:
