@@ -1,0 +1,49 @@
+frozen entries unchanged
+
+== seed 0
+  A Beta_01: 663 groups (HUMAN 478, YEAST 177, ECOLI 5, ARATH 3, mixed 0), estimate 1.39% (0.29% to 4.05%), offset -7.42 ppm; Orbitrap 1193 (ARATH 2), share 55.6%
+  B Beta_01: 716 groups (HUMAN 562, YEAST 114, ECOLI 38, ARATH 2, mixed 0), estimate 0.86% (0.10% to 3.09%), offset -7.03 ppm; Orbitrap 1236 (ARATH 4), share 57.9%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Beta_01
+  HUMAN n=374 median +0.00 SD 0.16; YEAST n=85 median +0.72 right way 93%; ECOLI n=4 median -1.67 right way 100%
+  A Beta_02: 616 groups (HUMAN 454, YEAST 149, ECOLI 11, ARATH 2, mixed 0), estimate 1.00% (0.12% to 3.59%), offset 2.12 ppm; Orbitrap 1112 (ARATH 5), share 55.4%
+  B Beta_02: 751 groups (HUMAN 589, YEAST 120, ECOLI 41, ARATH 1, mixed 0), estimate 0.41% (0.01% to 2.28%), offset 2.26 ppm; Orbitrap 1047 (ARATH 2), share 71.7%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Beta_02
+  HUMAN n=374 median +0.00 SD 0.15; YEAST n=88 median +0.79 right way 92%; ECOLI n=6 median -1.33 right way 100%
+  A Gamma_01: 665 groups (HUMAN 491, YEAST 170, ECOLI 4, ARATH 0, mixed 0), estimate 0.00% (0.00% to 1.70%), offset -1.55 ppm; Orbitrap 1061 (ARATH 0), share 62.7%
+  B Gamma_01: 778 groups (HUMAN 604, YEAST 124, ECOLI 47, ARATH 3, mixed 0), estimate 1.19% (0.24% to 3.46%), offset -2.38 ppm; Orbitrap 1174 (ARATH 2), share 66.3%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Gamma_01
+  HUMAN n=409 median +0.00 SD 0.14; YEAST n=95 median +0.85 right way 99%; ECOLI n=3 median -1.82 right way 100%
+  POOLED: 4189 groups, ARATH 11, estimate 0.81% (0.40% to 1.44%); median share 60.3%
+
+== seed 1
+  A Beta_01: 664 groups (HUMAN 486, YEAST 167, ECOLI 7, ARATH 4, mixed 0), estimate 1.85% (0.51% to 4.72%), offset -7.42 ppm; Orbitrap 1060 (ARATH 2), share 62.6%
+  B Beta_01: 921 groups (HUMAN 700, YEAST 153, ECOLI 61, ARATH 7, mixed 0), estimate 2.34% (0.94% to 4.80%), offset -7.03 ppm; Orbitrap 1333 (ARATH 4), share 69.1%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Beta_01
+  HUMAN n=407 median +0.00 SD 0.15; YEAST n=109 median +0.74 right way 88%; ECOLI n=5 median -1.23 right way 80%
+  A Beta_02: 352 groups (HUMAN 262, YEAST 85, ECOLI 5, ARATH 0, mixed 0), estimate 0.00% (0.00% to 3.21%), offset 2.12 ppm; Orbitrap 1246 (ARATH 15), share 28.3%
+  B Beta_02: 807 groups (HUMAN 627, YEAST 131, ECOLI 47, ARATH 2, mixed 0), estimate 0.76% (0.09% to 2.75%), offset 2.26 ppm; Orbitrap 1214 (ARATH 4), share 66.5%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Beta_02
+  HUMAN n=242 median +0.00 SD 0.14; YEAST n=63 median +0.78 right way 94%; ECOLI n=3 median -1.99 right way 100%
+  A Gamma_01: 701 groups (HUMAN 509, YEAST 188, ECOLI 4, ARATH 0, mixed 0), estimate 0.00% (0.00% to 1.62%), offset -1.55 ppm; Orbitrap 1255 (ARATH 4), share 55.9%
+  B Gamma_01: 706 groups (HUMAN 555, YEAST 107, ECOLI 43, ARATH 1, mixed 0), estimate 0.44% (0.01% to 2.42%), offset -2.38 ppm; Orbitrap 1090 (ARATH 4), share 64.8%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Gamma_01
+  HUMAN n=391 median +0.00 SD 0.14; YEAST n=90 median +0.85 right way 98%; ECOLI n=3 median -1.82 right way 100%
+  POOLED: 4151 groups, ARATH 14, estimate 1.04% (0.57% to 1.74%); median share 63.7%
+
+== seed 2
+  A Beta_01: 682 groups (HUMAN 503, YEAST 170, ECOLI 6, ARATH 3, mixed 0), estimate 1.35% (0.28% to 3.94%), offset -7.42 ppm; Orbitrap 1139 (ARATH 2), share 59.9%
+  B Beta_01: 828 groups (HUMAN 647, YEAST 131, ECOLI 47, ARATH 3, mixed 0), estimate 1.12% (0.23% to 3.25%), offset -7.03 ppm; Orbitrap 1286 (ARATH 3), share 64.4%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Beta_01
+  HUMAN n=404 median +0.00 SD 0.15; YEAST n=99 median +0.74 right way 93%; ECOLI n=5 median -1.24 right way 80%
+  A Beta_02: 613 groups (HUMAN 456, YEAST 147, ECOLI 8, ARATH 2, mixed 0), estimate 1.00% (0.12% to 3.61%), offset 2.12 ppm; Orbitrap 1114 (ARATH 6), share 55.0%
+  B Beta_02: 811 groups (HUMAN 625, YEAST 135, ECOLI 49, ARATH 2, mixed 0), estimate 0.76% (0.09% to 2.73%), offset 2.26 ppm; Orbitrap 1114 (ARATH 1), share 72.8%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Beta_02
+  HUMAN n=377 median +0.00 SD 0.15; YEAST n=100 median +0.81 right way 92%; ECOLI n=6 median -1.85 right way 83%
+  A Gamma_01: 726 groups (HUMAN 531, YEAST 188, ECOLI 6, ARATH 1, mixed 0), estimate 0.42% (0.01% to 2.35%), offset -1.55 ppm; Orbitrap 1160 (ARATH 3), share 62.6%
+  B Gamma_01: 758 groups (HUMAN 590, YEAST 118, ECOLI 45, ARATH 5, mixed 0), estimate 2.03% (0.66% to 4.72%), offset -2.38 ppm; Orbitrap 978 (ARATH 0), share 77.5%
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Gamma_01
+  HUMAN n=404 median +0.00 SD 0.14; YEAST n=94 median +0.84 right way 98%; ECOLI n=6 median -1.81 right way 100%
+  POOLED: 4418 groups, ARATH 16, estimate 1.11% (0.64% to 1.81%); median share 63.5%
+
+Median seed: estimate 1.038% (limit 1.5%), median share 63.5% (limit 25%), 4189 groups (at least 400)
+VERDICT: WORKS
