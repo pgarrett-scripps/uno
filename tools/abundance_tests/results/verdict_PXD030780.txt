@@ -1,0 +1,124 @@
+41 frozen entries unchanged
+
+experiments/pxd030780/seed0
+  sum, Welch
+    B/A: human 0/0 = 0.0%, median human change -0.013; ECOLI x1.50: true 0 of 509, wrong way 0, median error 0.345; YEAST x0.93: true 0 of 600, wrong way 0, median error 0.209
+    C/A: human 3/34 = 8.8%, median human change -0.058; ECOLI x2.00: true 28 of 509, wrong way 0, median error 0.457; YEAST x0.86: true 2 of 600, wrong way 1, median error 0.221
+    D/A: human 28/262 = 10.7%, median human change -0.087; ECOLI x3.00: true 176 of 509, wrong way 1, median error 0.635; YEAST x0.71: true 51 of 600, wrong way 6, median error 0.255
+    E/A: human 101/562 = 18.0%, median human change -0.077; ECOLI x4.00: true 306 of 509, wrong way 1, median error 0.658; YEAST x0.57: true 143 of 600, wrong way 11, median error 0.355
+    C/B: human 0/0 = 0.0%, median human change -0.026; ECOLI x1.33: true 0 of 509, wrong way 0, median error 0.287; YEAST x0.92: true 0 of 600, wrong way 0, median error 0.199
+    D/B: human 3/40 = 7.5%, median human change -0.040; ECOLI x2.00: true 31 of 509, wrong way 0, median error 0.462; YEAST x0.77: true 5 of 600, wrong way 1, median error 0.245
+    E/B: human 45/330 = 13.6%, median human change -0.043; ECOLI x2.67: true 196 of 509, wrong way 1, median error 0.455; YEAST x0.62: true 83 of 600, wrong way 5, median error 0.346
+    D/C: human 0/0 = 0.0%, median human change -0.014; ECOLI x1.50: true 0 of 509, wrong way 0, median error 0.294; YEAST x0.83: true 0 of 600, wrong way 0, median error 0.214
+    E/C: human 18/124 = 14.5%, median human change -0.001; ECOLI x2.00: true 78 of 509, wrong way 0, median error 0.348; YEAST x0.67: true 25 of 600, wrong way 3, median error 0.299
+    E/D: human 0/0 = 0.0%, median human change +0.014; ECOLI x1.33: true 0 of 509, wrong way 0, median error 0.239; YEAST x0.80: true 0 of 600, wrong way 0, median error 0.243
+    POOLED human 198/1352 = 14.6%; true calls by true ratio under 1.2: 2 of 1800; 1.2 to 1.5: 56 of 3418; 1.5 and more: 1066 of 5872
+  ratio, Welch
+    B/A: human 0/47 = 0.0%, median human change -0.033; ECOLI x1.50: true 46 of 508, wrong way 0, median error 0.246; YEAST x0.93: true 1 of 600, wrong way 0, median error 0.092
+    C/A: human 2/227 = 0.9%, median human change -0.022; ECOLI x2.00: true 199 of 508, wrong way 1, median error 0.363; YEAST x0.86: true 25 of 600, wrong way 0, median error 0.104
+    D/A: human 46/627 = 7.3%, median human change +0.020; ECOLI x3.00: true 388 of 508, wrong way 0, median error 0.515; YEAST x0.71: true 189 of 599, wrong way 4, median error 0.197
+    E/A: human 154/963 = 16.0%, median human change +0.014; ECOLI x4.00: true 432 of 508, wrong way 0, median error 0.545; YEAST x0.57: true 372 of 598, wrong way 5, median error 0.278
+    C/B: human 0/0 = 0.0%, median human change +0.014; ECOLI x1.33: true 0 of 508, wrong way 0, median error 0.188; YEAST x0.92: true 0 of 600, wrong way 0, median error 0.102
+    D/B: human 32/394 = 8.1%, median human change +0.054; ECOLI x2.00: true 291 of 508, wrong way 0, median error 0.305; YEAST x0.77: true 70 of 599, wrong way 1, median error 0.192
+    E/B: human 98/794 = 12.3%, median human change +0.048; ECOLI x2.67: true 405 of 508, wrong way 0, median error 0.395; YEAST x0.62: true 288 of 598, wrong way 3, median error 0.296
+    D/C: human 6/142 = 4.2%, median human change +0.048; ECOLI x1.50: true 127 of 508, wrong way 0, median error 0.183; YEAST x0.83: true 9 of 599, wrong way 0, median error 0.151
+    E/C: human 65/625 = 10.4%, median human change +0.040; ECOLI x2.00: true 334 of 508, wrong way 0, median error 0.265; YEAST x0.67: true 224 of 598, wrong way 2, median error 0.259
+    E/D: human 4/106 = 3.8%, median human change -0.007; ECOLI x1.33: true 71 of 508, wrong way 0, median error 0.158; YEAST x0.80: true 31 of 598, wrong way 0, median error 0.142
+    POOLED human 407/3925 = 10.4%; true calls by true ratio under 1.2: 26 of 1800; 1.2 to 1.5: 370 of 3411; 1.5 and more: 3106 of 5858
+  ratio, treat
+    B/A: human 0/21 = 0.0%, median human change -0.033; ECOLI x1.50: true 21 of 508, wrong way 0, median error 0.246; YEAST x0.93: true 0 of 600, wrong way 0, median error 0.092
+    C/A: human 0/203 = 0.0%, median human change -0.022; ECOLI x2.00: true 203 of 508, wrong way 0, median error 0.363; YEAST x0.86: true 0 of 600, wrong way 0, median error 0.104
+    D/A: human 3/426 = 0.7%, median human change +0.020; ECOLI x3.00: true 376 of 508, wrong way 0, median error 0.515; YEAST x0.71: true 45 of 599, wrong way 2, median error 0.197
+    E/A: human 26/716 = 3.6%, median human change +0.014; ECOLI x4.00: true 425 of 508, wrong way 0, median error 0.545; YEAST x0.57: true 262 of 598, wrong way 3, median error 0.278
+    C/B: human 0/0 = 0.0%, median human change +0.014; ECOLI x1.33: true 0 of 508, wrong way 0, median error 0.188; YEAST x0.92: true 0 of 600, wrong way 0, median error 0.102
+    D/B: human 0/255 = 0.0%, median human change +0.054; ECOLI x2.00: true 249 of 508, wrong way 0, median error 0.305; YEAST x0.77: true 6 of 599, wrong way 0, median error 0.192
+    E/B: human 11/515 = 2.1%, median human change +0.048; ECOLI x2.67: true 380 of 508, wrong way 0, median error 0.395; YEAST x0.62: true 123 of 598, wrong way 1, median error 0.296
+    D/C: human 0/21 = 0.0%, median human change +0.048; ECOLI x1.50: true 21 of 508, wrong way 0, median error 0.183; YEAST x0.83: true 0 of 599, wrong way 0, median error 0.151
+    E/C: human 3/343 = 0.9%, median human change +0.040; ECOLI x2.00: true 287 of 508, wrong way 0, median error 0.265; YEAST x0.67: true 53 of 598, wrong way 0, median error 0.259
+    E/D: human 0/0 = 0.0%, median human change -0.007; ECOLI x1.33: true 0 of 508, wrong way 0, median error 0.158; YEAST x0.80: true 0 of 598, wrong way 0, median error 0.142
+    POOLED human 43/2500 = 1.7%; true calls by true ratio under 1.2: 0 of 1800; 1.2 to 1.5: 51 of 3411; 1.5 and more: 2400 of 5858
+    treat at Welch's number of true calls: human 188/3702 = 5.1%
+  JUDGED: human share 10.4% > 1.7% (limit 5%), ratio 0.17 (0.11-0.22); true calls at 1.5 and more x0.773 (limit 0.85); 1 human share pass, 2 below Welch pass, 3 true calls FAIL
+
+experiments/pxd030780/seed1
+  sum, Welch
+    B/A: human 0/0 = 0.0%, median human change -0.025; ECOLI x1.50: true 0 of 499, wrong way 0, median error 0.328; YEAST x0.93: true 0 of 574, wrong way 0, median error 0.206
+    C/A: human 1/25 = 4.0%, median human change -0.062; ECOLI x2.00: true 23 of 499, wrong way 0, median error 0.449; YEAST x0.86: true 1 of 574, wrong way 0, median error 0.200
+    D/A: human 27/256 = 10.5%, median human change -0.082; ECOLI x3.00: true 174 of 499, wrong way 0, median error 0.617; YEAST x0.71: true 50 of 573, wrong way 5, median error 0.246
+    E/A: human 102/550 = 18.5%, median human change -0.079; ECOLI x4.00: true 298 of 499, wrong way 1, median error 0.656; YEAST x0.57: true 140 of 573, wrong way 9, median error 0.324
+    C/B: human 0/0 = 0.0%, median human change -0.027; ECOLI x1.33: true 0 of 499, wrong way 0, median error 0.288; YEAST x0.92: true 0 of 574, wrong way 0, median error 0.200
+    D/B: human 4/53 = 7.5%, median human change -0.040; ECOLI x2.00: true 39 of 499, wrong way 0, median error 0.456; YEAST x0.77: true 8 of 573, wrong way 2, median error 0.243
+    E/B: human 51/358 = 14.2%, median human change -0.040; ECOLI x2.67: true 209 of 499, wrong way 3, median error 0.428; YEAST x0.62: true 90 of 573, wrong way 5, median error 0.326
+    D/C: human 0/0 = 0.0%, median human change -0.011; ECOLI x1.50: true 0 of 499, wrong way 0, median error 0.293; YEAST x0.83: true 0 of 573, wrong way 0, median error 0.221
+    E/C: human 17/131 = 13.0%, median human change +0.009; ECOLI x2.00: true 86 of 499, wrong way 0, median error 0.340; YEAST x0.67: true 27 of 573, wrong way 1, median error 0.290
+    E/D: human 0/0 = 0.0%, median human change +0.015; ECOLI x1.33: true 0 of 499, wrong way 0, median error 0.226; YEAST x0.80: true 0 of 573, wrong way 0, median error 0.236
+    POOLED human 202/1373 = 14.7%; true calls by true ratio under 1.2: 1 of 1722; 1.2 to 1.5: 58 of 3290; 1.5 and more: 1086 of 5711
+  ratio, Welch
+    B/A: human 0/54 = 0.0%, median human change -0.021; ECOLI x1.50: true 53 of 498, wrong way 0, median error 0.244; YEAST x0.93: true 1 of 571, wrong way 0, median error 0.096
+    C/A: human 3/240 = 1.2%, median human change +0.019; ECOLI x2.00: true 225 of 497, wrong way 0, median error 0.332; YEAST x0.86: true 12 of 571, wrong way 0, median error 0.122
+    D/A: human 48/575 = 8.3%, median human change +0.033; ECOLI x3.00: true 368 of 498, wrong way 0, median error 0.480; YEAST x0.71: true 157 of 572, wrong way 2, median error 0.188
+    E/A: human 140/923 = 15.2%, median human change +0.018; ECOLI x4.00: true 425 of 497, wrong way 0, median error 0.560; YEAST x0.57: true 357 of 570, wrong way 1, median error 0.279
+    C/B: human 0/0 = 0.0%, median human change +0.039; ECOLI x1.33: true 0 of 497, wrong way 0, median error 0.162; YEAST x0.92: true 0 of 571, wrong way 0, median error 0.111
+    D/B: human 27/379 = 7.1%, median human change +0.053; ECOLI x2.00: true 280 of 498, wrong way 0, median error 0.316; YEAST x0.77: true 72 of 571, wrong way 0, median error 0.177
+    E/B: human 106/804 = 13.2%, median human change +0.040; ECOLI x2.67: true 393 of 497, wrong way 1, median error 0.397; YEAST x0.62: true 302 of 570, wrong way 2, median error 0.269
+    D/C: human 5/120 = 4.2%, median human change +0.017; ECOLI x1.50: true 104 of 497, wrong way 0, median error 0.192; YEAST x0.83: true 11 of 571, wrong way 0, median error 0.131
+    E/C: human 53/622 = 8.5%, median human change +0.010; ECOLI x2.00: true 312 of 496, wrong way 0, median error 0.282; YEAST x0.67: true 257 of 570, wrong way 0, median error 0.222
+    E/D: human 6/104 = 5.8%, median human change -0.011; ECOLI x1.33: true 62 of 497, wrong way 0, median error 0.156; YEAST x0.80: true 36 of 570, wrong way 0, median error 0.141
+    POOLED human 388/3821 = 10.2%; true calls by true ratio under 1.2: 13 of 1713; 1.2 to 1.5: 338 of 3278; 1.5 and more: 3076 of 5688
+  ratio, treat
+    B/A: human 0/19 = 0.0%, median human change -0.021; ECOLI x1.50: true 19 of 498, wrong way 0, median error 0.244; YEAST x0.93: true 0 of 571, wrong way 0, median error 0.096
+    C/A: human 0/222 = 0.0%, median human change +0.019; ECOLI x2.00: true 222 of 497, wrong way 0, median error 0.332; YEAST x0.86: true 0 of 571, wrong way 0, median error 0.122
+    D/A: human 4/416 = 1.0%, median human change +0.033; ECOLI x3.00: true 370 of 498, wrong way 0, median error 0.480; YEAST x0.71: true 40 of 572, wrong way 2, median error 0.188
+    E/A: human 26/690 = 3.8%, median human change +0.018; ECOLI x4.00: true 412 of 497, wrong way 0, median error 0.560; YEAST x0.57: true 251 of 570, wrong way 1, median error 0.279
+    C/B: human 0/0 = 0.0%, median human change +0.039; ECOLI x1.33: true 0 of 497, wrong way 0, median error 0.162; YEAST x0.92: true 0 of 571, wrong way 0, median error 0.111
+    D/B: human 0/241 = 0.0%, median human change +0.053; ECOLI x2.00: true 237 of 498, wrong way 0, median error 0.316; YEAST x0.77: true 4 of 571, wrong way 0, median error 0.177
+    E/B: human 16/531 = 3.0%, median human change +0.040; ECOLI x2.67: true 367 of 497, wrong way 0, median error 0.397; YEAST x0.62: true 147 of 570, wrong way 1, median error 0.269
+    D/C: human 0/11 = 0.0%, median human change +0.017; ECOLI x1.50: true 11 of 497, wrong way 0, median error 0.192; YEAST x0.83: true 0 of 571, wrong way 0, median error 0.131
+    E/C: human 6/368 = 1.6%, median human change +0.010; ECOLI x2.00: true 277 of 496, wrong way 0, median error 0.282; YEAST x0.67: true 85 of 570, wrong way 0, median error 0.222
+    E/D: human 0/1 = 0.0%, median human change -0.011; ECOLI x1.33: true 1 of 497, wrong way 0, median error 0.156; YEAST x0.80: true 0 of 570, wrong way 0, median error 0.141
+    POOLED human 52/2499 = 2.1%; true calls by true ratio under 1.2: 0 of 1713; 1.2 to 1.5: 45 of 3278; 1.5 and more: 2398 of 5688
+    treat at Welch's number of true calls: human 189/3629 = 5.2%
+  JUDGED: human share 10.2% > 2.1% (limit 5%), ratio 0.20 (0.14-0.27); true calls at 1.5 and more x0.780 (limit 0.85); 1 human share pass, 2 below Welch pass, 3 true calls FAIL
+
+experiments/pxd030780/seed2
+  sum, Welch
+    B/A: human 0/1 = 0.0%, median human change -0.020; ECOLI x1.50: true 1 of 503, wrong way 0, median error 0.342; YEAST x0.93: true 0 of 587, wrong way 0, median error 0.212
+    C/A: human 3/25 = 12.0%, median human change -0.067; ECOLI x2.00: true 21 of 503, wrong way 0, median error 0.451; YEAST x0.86: true 1 of 587, wrong way 0, median error 0.218
+    D/A: human 27/249 = 10.8%, median human change -0.077; ECOLI x3.00: true 169 of 503, wrong way 1, median error 0.600; YEAST x0.71: true 48 of 586, wrong way 4, median error 0.238
+    E/A: human 109/576 = 18.9%, median human change -0.076; ECOLI x4.00: true 309 of 503, wrong way 3, median error 0.631; YEAST x0.57: true 146 of 586, wrong way 9, median error 0.324
+    C/B: human 0/0 = 0.0%, median human change -0.030; ECOLI x1.33: true 0 of 503, wrong way 0, median error 0.291; YEAST x0.92: true 0 of 587, wrong way 0, median error 0.207
+    D/B: human 2/42 = 4.8%, median human change -0.044; ECOLI x2.00: true 33 of 503, wrong way 0, median error 0.439; YEAST x0.77: true 5 of 586, wrong way 2, median error 0.243
+    E/B: human 45/336 = 13.4%, median human change -0.039; ECOLI x2.67: true 195 of 503, wrong way 4, median error 0.424; YEAST x0.62: true 87 of 586, wrong way 5, median error 0.328
+    D/C: human 0/0 = 0.0%, median human change -0.010; ECOLI x1.50: true 0 of 503, wrong way 0, median error 0.300; YEAST x0.83: true 0 of 586, wrong way 0, median error 0.212
+    E/C: human 12/118 = 10.2%, median human change +0.005; ECOLI x2.00: true 81 of 503, wrong way 1, median error 0.352; YEAST x0.67: true 22 of 586, wrong way 2, median error 0.281
+    E/D: human 0/0 = 0.0%, median human change +0.011; ECOLI x1.33: true 0 of 503, wrong way 0, median error 0.242; YEAST x0.80: true 0 of 586, wrong way 0, median error 0.233
+    POOLED human 198/1347 = 14.7%; true calls by true ratio under 1.2: 1 of 1761; 1.2 to 1.5: 53 of 3350; 1.5 and more: 1064 of 5782
+  ratio, Welch
+    B/A: human 1/76 = 1.3%, median human change -0.003; ECOLI x1.50: true 73 of 500, wrong way 0, median error 0.234; YEAST x0.93: true 1 of 582, wrong way 1, median error 0.097
+    C/A: human 7/253 = 2.8%, median human change +0.005; ECOLI x2.00: true 226 of 500, wrong way 0, median error 0.350; YEAST x0.86: true 20 of 582, wrong way 0, median error 0.116
+    D/A: human 71/636 = 11.2%, median human change +0.034; ECOLI x3.00: true 388 of 500, wrong way 0, median error 0.490; YEAST x0.71: true 176 of 584, wrong way 1, median error 0.189
+    E/A: human 174/986 = 17.6%, median human change +0.039; ECOLI x4.00: true 438 of 499, wrong way 0, median error 0.514; YEAST x0.57: true 369 of 583, wrong way 5, median error 0.292
+    C/B: human 0/0 = 0.0%, median human change +0.007; ECOLI x1.33: true 0 of 501, wrong way 0, median error 0.190; YEAST x0.92: true 0 of 583, wrong way 0, median error 0.098
+    D/B: human 22/371 = 5.9%, median human change +0.036; ECOLI x2.00: true 272 of 501, wrong way 0, median error 0.323; YEAST x0.77: true 77 of 583, wrong way 0, median error 0.171
+    E/B: human 101/816 = 12.4%, median human change +0.043; ECOLI x2.67: true 395 of 500, wrong way 1, median error 0.396; YEAST x0.62: true 316 of 583, wrong way 3, median error 0.276
+    D/C: human 4/132 = 3.0%, median human change +0.031; ECOLI x1.50: true 113 of 501, wrong way 0, median error 0.188; YEAST x0.83: true 15 of 583, wrong way 0, median error 0.142
+    E/C: human 73/650 = 11.2%, median human change +0.045; ECOLI x2.00: true 337 of 500, wrong way 1, median error 0.278; YEAST x0.67: true 238 of 583, wrong way 1, median error 0.249
+    E/D: human 8/121 = 6.6%, median human change +0.006; ECOLI x1.33: true 76 of 500, wrong way 0, median error 0.141; YEAST x0.80: true 37 of 584, wrong way 0, median error 0.146
+    POOLED human 461/4041 = 11.4%; true calls by true ratio under 1.2: 21 of 1747; 1.2 to 1.5: 381 of 3335; 1.5 and more: 3165 of 5750
+  ratio, treat
+    B/A: human 0/33 = 0.0%, median human change -0.003; ECOLI x1.50: true 33 of 500, wrong way 0, median error 0.234; YEAST x0.93: true 0 of 582, wrong way 0, median error 0.097
+    C/A: human 0/214 = 0.0%, median human change +0.005; ECOLI x2.00: true 213 of 500, wrong way 0, median error 0.350; YEAST x0.86: true 1 of 582, wrong way 0, median error 0.116
+    D/A: human 4/418 = 1.0%, median human change +0.034; ECOLI x3.00: true 385 of 500, wrong way 0, median error 0.490; YEAST x0.71: true 28 of 584, wrong way 1, median error 0.189
+    E/A: human 32/699 = 4.6%, median human change +0.039; ECOLI x4.00: true 428 of 499, wrong way 0, median error 0.514; YEAST x0.57: true 238 of 583, wrong way 1, median error 0.292
+    C/B: human 0/0 = 0.0%, median human change +0.007; ECOLI x1.33: true 0 of 501, wrong way 0, median error 0.190; YEAST x0.92: true 0 of 583, wrong way 0, median error 0.098
+    D/B: human 0/223 = 0.0%, median human change +0.036; ECOLI x2.00: true 221 of 501, wrong way 0, median error 0.323; YEAST x0.77: true 2 of 583, wrong way 0, median error 0.171
+    E/B: human 14/522 = 2.7%, median human change +0.043; ECOLI x2.67: true 370 of 500, wrong way 0, median error 0.396; YEAST x0.62: true 138 of 583, wrong way 0, median error 0.276
+    D/C: human 0/24 = 0.0%, median human change +0.031; ECOLI x1.50: true 24 of 501, wrong way 0, median error 0.188; YEAST x0.83: true 0 of 583, wrong way 0, median error 0.142
+    E/C: human 6/343 = 1.7%, median human change +0.045; ECOLI x2.00: true 281 of 500, wrong way 0, median error 0.278; YEAST x0.67: true 56 of 583, wrong way 0, median error 0.249
+    E/D: human 0/1 = 0.0%, median human change +0.006; ECOLI x1.33: true 1 of 500, wrong way 0, median error 0.141; YEAST x0.80: true 0 of 584, wrong way 0, median error 0.146
+    POOLED human 56/2477 = 2.3%; true calls by true ratio under 1.2: 1 of 1747; 1.2 to 1.5: 31 of 3335; 1.5 and more: 2387 of 5750
+    treat at Welch's number of true calls: human 229/3811 = 6.0%
+  JUDGED: human share 11.4% > 2.3% (limit 5%), ratio 0.20 (0.14-0.26); true calls at 1.5 and more x0.754 (limit 0.85); 1 human share pass, 2 below Welch pass, 3 true calls FAIL
+
+0 of 3 seeds pass; human calls with Welch in the median seed: 407
+VERDICT: FAIL
