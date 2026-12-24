@@ -37,3 +37,9 @@ One run, no second fold change, no change after the first search.
 
 Rehearsal: `design_rehearsal_PXD028735.json` on the PXD028735 outputs. Welch reproduces that
 confirmation exactly for `sum` and `ratio`; treat gives 0.6 / 1.5 / 1.0% human calls there.
+
+Frozen 2026-12-23, before any conversion: 25 raw files, 36,365,605,608 bytes, every size equal
+to PRIDE's. Hashes of raw files, programs and settings: `results/frozen_PXD030780.json` (home
+folder shortened to ~; sha256 of the original `experiments/pxd030780/frozen.json` is
+d6bb5718deecd1a4ca60ccdc7d421be6c1055a0f448929f894125cd56556ecca).
+The computer rebooted during the download: E01-E05 were downloaded again from the start.
