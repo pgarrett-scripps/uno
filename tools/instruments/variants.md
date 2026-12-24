@@ -18,3 +18,10 @@ k50-k200: how much noise uno tolerates. local100 against k100: what the picker i
 uno's and koth's present settings can do without an intensity cut. wide: SCIEX is 4.7 ppm off, so the 10 ppm
 window cuts one side. "Best" and the choice of a profile: most protein groups at uno's own 1% with the
 estimated error at most 1.5%. Gaussian and segment pickers are left out: koth's fit is as good here.
+
+## Seventh variant, SCIEX only: ADDED AFTER SEEING RESULTS (2026-12-24, approved by the lead)
+
+SCIEX A gave 0 proteins in k50, k100, k200, local100 and iso3. uno's calibration settled between -0.13 and
++0.44 ppm; the MS2-identified peptides of that file are at -4.7 ppm.
+- offMS2_k50, offMS2_k100 (ceiling, never a candidate): k50 and k100 on A with the known -4.7 ppm removed.
+- Only if that finds proteins: the offset estimated from each file's own MS1. Only this may be frozen.
