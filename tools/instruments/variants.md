@@ -12,16 +12,24 @@ the N most intense features of the run by apex intensity, counted before the oth
 | k200 | the same | top 200,000 | 10 ppm |
 | local100 | highest sample (converter default) | as k100 | 10 ppm |
 | iso3 | koth's own fit | charge 2+, 3+ scans, 3+ isotopes, no intensity cut | 10 ppm |
-| wide | koth's own fit | the best of k50, k100, k200 per instrument | 15 ppm |
+| ~~wide~~ | koth's own fit | the best of k50, k100, k200 per instrument: dropped, never run, see below | 15 ppm |
 
 k50-k200: how much noise uno tolerates. local100 against k100: what the picker is worth. iso3: the best that
 uno's and koth's present settings can do without an intensity cut. wide: SCIEX is 4.7 ppm off, so the 10 ppm
 window cuts one side. "Best" and the choice of a profile: most protein groups at uno's own 1% with the
 estimated error at most 1.5%. Gaussian and segment pickers are left out: koth's fit is as good here.
 
-## Seventh variant, SCIEX only: ADDED AFTER SEEING RESULTS (2026-12-24, approved by the lead)
+## The sixth variant is `offset`, not `wide`: CHANGED AFTER SEEING RESULTS (2026-12-24, agreed with the lead)
 
-SCIEX A gave 0 proteins in k50, k100, k200, local100 and iso3. uno's calibration settled between -0.13 and
-+0.44 ppm; the MS2-identified peptides of that file are at -4.7 ppm.
-- offMS2_k50, offMS2_k100 (ceiling, never a candidate): k50 and k100 on A with the known -4.7 ppm removed.
-- Only if that finds proteins: the offset estimated from each file's own MS1. Only this may be frozen.
+`wide` could not run: "best" needs an estimated error of at most 1.5%, which no variant reached (SCIEX A had no
+proteins at all). Cause seen on SCIEX A: uno's calibration settles between -0.13 and +0.44 ppm while the
+MS2-identified peptides are at -4.7 ppm.
+
+`offset`: as k100, on all three development files, with the masses of each file corrected by the offset read
+from that file's own MS1. Rule (offset.py): take the features of the k100 cut; histogram, in 1 ppm bins from
+-40 to +40, their distances to all target peptide masses of the search FASTA; subtract a quadratic fitted
+outside +-15 ppm; within +-15 ppm take the highest 5-bin mean; the offset is the excess-weighted mean of the
+bins within 6 ppm of it. No decoys, RT, scores or MS2.
+Known when this was written: the MS2 value of SCIEX A, and the rule's output there (-5.4) and on Synapt A (0.0).
+Not known: SCIEX B and the Orbitrap control, which should be near 0. A ceiling run with the MS2 value is needed
+only if the estimate for SCIEX A misses -4.7 by more than 1 ppm; it does not.

@@ -3,7 +3,8 @@
 
 Distance in ppm of every feature to every target peptide mass of the entrapment FASTA within
 40 ppm. Random pairs are spread smoothly; true pairs pile up at the instrument's offset. No RT,
-no scores, no MS2: this is what uno could know before its first calibration round."""
+no scores, no MS2: this is what uno could know before its first calibration round. --value prints
+only the offset. The rule is in variants.md."""
 import sys
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from mass_error import RESIDUE
 W = 40.0
 seqs = {p for _, s in read(Path.home() / "Repos/uno-next/experiments/instruments/entrapment.fasta") for p in digest(s) if 7 <= len(p) <= 30 and set(p) <= RESIDUE.keys()}
 mass = np.sort([sum(map(RESIDUE.get, p)) + 18.010565 for p in seqs])
-for path in sys.argv[1:]:
+for path in (a for a in sys.argv[1:] if a != "--value"):
     with open(path) as fh:
         head = fh.readline().rstrip("\n").split("\t")
         c = head.index("massCalib")
@@ -34,5 +35,8 @@ for path in sys.argv[1:]:
     at = int(np.argmax(np.where(abs(x) <= 15, k, -np.inf)))
     near = abs(x - x[at]) <= 6
     centre = (x[near] * np.clip(s[near], 0, None)).sum() / np.clip(s[near], 0, None).sum()
+    if "--value" in sys.argv:
+        print(f"{centre:.2f}")
+        continue
     print(f"{Path(path).name[:60]}: {len(m)} features, {h.sum() / len(m):.0f} pairs each; excess peak at {centre:+.1f} ppm, height {s[at] / noise:.1f} x noise, {s[near].sum():.0f} excess pairs")
     print("   excess per ppm / noise, -15 to +15:", " ".join(f"{v:.0f}" for v in (s / noise)[abs(x) <= 15]))
