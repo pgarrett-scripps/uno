@@ -1,4 +1,5 @@
 //! `--abundance-method` on the command line: what is shown, what is refused, what is written.
+//! Also `--out-peptides` for a single run.
 //! The input is synthetic: tryptic peptides of half of the proteins of a random database.
 
 use sha2::{Digest, Sha256};
@@ -302,4 +303,53 @@ fn a_search_without_proteins_writes_an_empty_table_and_no_warning() {
     );
     assert!(shown.contains("Protein abundance method: ratio"), "{shown}");
     assert!(table(dir, "empty").is_empty());
+}
+
+#[test]
+fn a_single_run_writes_its_candidate_peptides() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let mut t = String::from("massCalib\tmz\tcharge\trtApex\tintensityApex\n");
+    // Peptides of the same composition share mass and time, so a key can hold several features.
+    let mut features = std::collections::HashMap::<_, Vec<f64>>::new();
+    for (i, (mass, rt, p)) in peptides(dir, LARGE).into_iter().enumerate() {
+        let (mz, x) = (mass / 2.0 + PROTON, intensity(i, p, 0));
+        writeln!(t, "{mass:.5}\t{mz:.6}\t2\t{rt:.4}\t{x}").unwrap();
+        let key = (format!("{mass:.5}"), format!("{rt:.4}"));
+        features.entry(key).or_default().push(x);
+    }
+    std::fs::write(dir.join("features.tsv"), t).unwrap();
+    let base = ["--features", "features.tsv", "--out-proteins"];
+    for args in [
+        [&base[..], &["with.tsv", "--out-peptides", "peptides.tsv"]].concat(),
+        [&base[..], &["without.tsv"]].concat(),
+    ] {
+        let (out, shown) = uno(dir, &args);
+        assert!(out.status.success(), "{shown}");
+    }
+    let read = |n: &str| std::fs::read_to_string(dir.join(n)).unwrap();
+    assert_eq!(read("with.tsv"), read("without.tsv"));
+
+    let text = read("peptides.tsv");
+    let mut lines = text.lines();
+    assert_eq!(
+        lines.next().unwrap(),
+        "peptide\tdecoy\tproteins\tcharge\tmass\trt\tintensityApex"
+    );
+    let (mut seen, mut decoys) = (std::collections::HashSet::new(), 0);
+    for line in lines {
+        let f: Vec<&str> = line.split('\t').collect();
+        assert_eq!(f.len(), 7, "{line}");
+        assert!(seen.insert((f[0], f[1])), "listed twice: {line}");
+        decoys += usize::from(f[1] == "1");
+        // Every row carries the charge, coordinates and intensity of one input feature.
+        let shown: f64 = f[6].parse().unwrap();
+        let known = &features[&(f[4].to_string(), f[5].to_string())];
+        assert!(
+            f[3] == "2" && known.iter().any(|x| (shown / x - 1.0).abs() < 1e-4),
+            "{line}"
+        );
+    }
+    let targets = seen.len() - decoys;
+    assert!(targets > 1000 && decoys > 0, "{targets} and {decoys}");
 }

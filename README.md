@@ -104,13 +104,18 @@ is a pure function of input and seed. `uno --help` lists every flag.
 | Output | Flag | Columns |
 | --- | --- | --- |
 | Proteins | `--out-proteins` | `accession`, `decoy`, `n_group_members`, `group_members`, `observed_peptides`, `theoretical_peptides`, `coverage`, `binomial_score`, `mean_rt_diff`, `q_value` |
-| Peptides | `--out-peptides` | `peptide`, `decoy`, `proteins`, `charge`, `mass`, `rt`, one intensity column per run (matrix input) |
+| Candidate peptides | `--out-peptides` | `peptide`, `decoy`, `proteins`, `charge`, `mass`, `rt`, one intensity column per run (one column for `--features` and `--raw`) |
 | Peptide scores | `--out-peptide-scores` | `peptide`, `decoy`, `proteins`, `feature_idx`, `ml`, `deviation`, `rank_fraction`, `in_ensemble`, `ml_selected`, ... (read by `uno quant`) |
 | Precursor matrix | `--out-lfq` | one row per peptide and charge with its intensity in each run (`--matrix` only) |
 | Protein abundance | `--out-abundance` | one row per protein group with its abundance per run (`--matrix` only), from peptide ratios and normalized across runs; `--abundance-method sum` gives summed intensities, the values of 0.1.0. False changes are reduced, not controlled ([test](docs/matrix-input.md#protein-abundance)) |
 | Quant evidence | `--out-quant-evidence` | single-run target and decoy MS1 evidence for `uno quant` |
 
-Targets and decoys are both written; filter on `decoy = 0` and `q_value`.
+Targets and decoys are both written; filter proteins on `decoy = 0` and `q_value`.
+
+`--out-peptides` lists the best matching feature of every candidate peptide, for single-run
+and matrix input. It is not a list of identified peptides: most rows are random matches, and
+several peptides can share one feature. uno has no peptide-level q-value, so the table has
+none; the error rate uno reports is for proteins only.
 
 `scoring.consensus_passes = 3` runs the scoring stage three times with different seeds
 and reports one list from the mean scores, for about twice the CPU time. It is off by

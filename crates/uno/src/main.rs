@@ -276,11 +276,11 @@ struct Cli {
     #[arg(long)]
     out_proteins: Option<PathBuf>,
 
-    /// Write a per-peptide intensity table for the multi-sample quant rollup (only
-    /// meaningful with `--matrix`). One row per matched peptide (best-mass feature),
-    /// with its protein(s), decoy flag, and per-run intensities. Targets AND decoys
-    /// are emitted so the downstream DE test has its decoy null. Columns:
-    /// peptide, decoy, proteins, charge, mass, rt, <run1..runN>.
+    /// Write the best matching feature of every candidate peptide, targets and decoys, for
+    /// single-run and matrix input. Columns: peptide, decoy, proteins, charge, mass, rt and
+    /// one intensity column per run; with `--features` that column has the name of the
+    /// intensity column that was read. This is not a list of identified peptides: it has no
+    /// score or q-value, most rows are random matches, and peptides can share a feature.
     #[arg(long)]
     out_peptides: Option<PathBuf>,
 
@@ -873,11 +873,8 @@ fn search_loaded(
         log::info!("wrote {} proteins to {}", proteins.len(), path.display());
     }
 
-    // Per-peptide intensity table for the multi-sample quant rollup. Uses the
-    // RT+mass-gated feature uno actually trusts for each peptide (`result.peptides`),
-    // NOT the best-mass feature — a mass-coincident contaminant would corrupt the
-    // per-run intensity profile and flatten real fold changes. Targets + decoys
-    // (the decoys are the DE test's null).
+    // Best feature of every candidate peptide by mass AND RT deviation (`result.peptides`),
+    // not by mass alone. All candidates, targets and decoys: no error rate is applied.
     if let Some(path) = &out_peptides {
         use std::io::Write;
         let mut w = std::io::BufWriter::new(std::fs::File::create(path)?);

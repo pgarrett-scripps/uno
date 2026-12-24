@@ -18,6 +18,9 @@
   the run manifest. Ratios need two runs: without `--abundance-method`, one run gets sums
   with a warning (once for a whole `--matrix-batch-out`); `--abundance-method ratio` on one
   run is an error.
+- Documentation: `--out-peptides` also works for `--features` and `--raw`, as it did in
+  0.1.0; it was described as matrix-only. The help and README now say that it lists every
+  candidate peptide, without a score or q-value. The table is unchanged.
 - LightGBM is now an optional cargo feature, `lightgbm`, off by default. The
   default build links no prebuilt library and gives unchanged results. Setting
   `UNO_ML_LIGHTGBM` in a build without the feature is an error, where it would
