@@ -59,8 +59,12 @@ def summary(base):
     e = estimate([s for s, _ in groups.values()])
     pick = lambda x: x if isinstance(x, str) else x[0]  # noqa: E731
     boot = last(r"mass-anchor bootstrap: .*?p=([\d.]+), mass shift=(-?[\d.]+) ppm sigma=([\d.]+)")
+    # calibration the search settled on: the stage with most proteins (rt_sig in minutes)
+    stages = re.findall(r"mass-anchor stage \d: (\d+) confident \(rt_sig ([\d.]+), mass (-?[\d.]+)\+/-([\d.]+)ppm", log)
+    s = max(stages, key=lambda x: int(x[0]), default=("?",) * 4)
+    settled = f"; best stage: mass shift {s[2]} ppm, sigma {s[3]} ppm, rt_sig {s[1]} min"
     print(f"{base.name}\n  hills {pick(last(r'koth: (\d+) hills'))}, features {pick(last(r'loaded (\d+) features'))}; background p {boot[0]}, mass shift {boot[1]} ppm, sigma {boot[2]} ppm; "
-          f"RT residual {pick(last(r'median .residual. = ([\d.]+) min'))} min\n  own 1%: {len(groups)} groups: " + ", ".join(f"{t} {n[t]}" for t in (*TAGS, "mixed")) +
+          f"RT residual {pick(last(r'median .residual. = ([\d.]+) min'))} min{settled}\n  own 1%: {len(groups)} groups: " + ", ".join(f"{t} {n[t]}" for t in (*TAGS, "mixed")) +
           f"; estimated error {e[0]:.2%} (95% {e[1]:.2%} to {e[2]:.2%})")
     return groups
 
