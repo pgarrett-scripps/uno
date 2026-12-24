@@ -1,0 +1,107 @@
+#### bundled 0
+LFQ_Orbitrap_DDA_Condition_A_Sample_Alpha_01
+  hills 3527339, features 427276; background p 0.463, mass shift -0.074 ppm, sigma 0.776 ppm; RT residual 0.14 min; best stage: mass shift -0.07 ppm, sigma 0.78 ppm, rt_sig 2.65 min
+  own 1%: 1250 groups: HUMAN 913, YEAST 315, ECOLI 19, ARATH 3, mixed 0; estimated error 0.74% (95% 0.15% to 2.15%)
+LFQ_Orbitrap_DDA_Condition_A_Sample_Beta_01
+  hills 3412301, features 410801; background p 0.478, mass shift -0.079 ppm, sigma 0.797 ppm; RT residual 0.13 min; best stage: mass shift -0.08 ppm, sigma 0.80 ppm, rt_sig 2.72 min
+  own 1%: 1193 groups: HUMAN 881, YEAST 288, ECOLI 22, ARATH 2, mixed 0; estimated error 0.52% (95% 0.06% to 1.86%)
+LFQ_Orbitrap_DDA_Condition_B_Sample_Alpha_01
+  hills 3588895, features 430823; background p 0.469, mass shift -0.077 ppm, sigma 0.747 ppm; RT residual 0.13 min; best stage: mass shift -0.08 ppm, sigma 0.75 ppm, rt_sig 2.62 min
+  own 1%: 1352 groups: HUMAN 1066, YEAST 196, ECOLI 87, ARATH 3, mixed 0; estimated error 0.68% (95% 0.14% to 1.99%)
+LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01
+  hills 13296991, features 3794713; background p 0.938, mass shift -0.037 ppm, sigma 0.437 ppm; RT residual 1.21 min; best stage: mass shift -0.04 ppm, sigma 0.44 ppm, rt_sig 0.63 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills 10592682, features 2035008; background p 0.458, mass shift 0.129 ppm, sigma 1.920 ppm; RT residual 1.42 min; best stage: mass shift 0.13 ppm, sigma 1.92 ppm, rt_sig 3.50 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+A/B LFQ_Orbitrap_DDA_Condition_A_Sample_Alpha_01
+  HUMAN n=756 median +0.00 SD 0.21; YEAST n=166 median +0.67 right way 93%; ECOLI n=17 median -1.72 right way 94%
+#### offset 0
+LFQ_Orbitrap_DDA_Condition_A_Sample_Alpha_01
+  hills ?, features 89983; background p 0.421, mass shift -0.115 ppm, sigma 0.869 ppm; RT residual 0.14 min; best stage: mass shift -0.12 ppm, sigma 0.87 ppm, rt_sig 2.83 min
+  own 1%: 1614 groups: HUMAN 1179, YEAST 408, ECOLI 24, ARATH 3, mixed 0; estimated error 0.57% (95% 0.12% to 1.67%)
+LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01
+  hills ?, features 71314; background p 0.476, mass shift -0.139 ppm, sigma 1.139 ppm; RT residual 0.27 min; best stage: mass shift -0.14 ppm, sigma 1.14 ppm, rt_sig 1.90 min
+  own 1%: 824 groups: HUMAN 583, YEAST 225, ECOLI 11, ARATH 5, mixed 0; estimated error 1.87% (95% 0.61% to 4.34%)
+LFQ_TTOF6600_DDA_Condition_B_Sample_Alpha_01
+  hills ?, features 72720; background p 0.424, mass shift 0.012 ppm, sigma 1.013 ppm; RT residual 0.15 min; best stage: mass shift 0.01 ppm, sigma 1.01 ppm, rt_sig 2.50 min
+  own 1%: 822 groups: HUMAN 659, YEAST 122, ECOLI 38, ARATH 3, mixed 0; estimated error 1.12% (95% 0.23% to 3.27%)
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 73616; background p 0.247, mass shift -0.060 ppm, sigma 1.149 ppm; RT residual 0.27 min; best stage: mass shift -0.06 ppm, sigma 1.15 ppm, rt_sig 3.50 min
+  own 1%: 318 groups: HUMAN 223, YEAST 85, ECOLI 6, ARATH 4, mixed 0; estimated error 3.87% (95% 1.06% to 9.82%)
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01
+  HUMAN n=451 median +0.00 SD 0.13; YEAST n=100 median +0.88 right way 94%; ECOLI n=7 median -1.40 right way 86%
+#### k50 0
+LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01
+  hills ?, features 38245; background p 0.331, mass shift 0.438 ppm, sigma 1.806 ppm; RT residual 1.45 min; best stage: mass shift 0.44 ppm, sigma 1.81 ppm, rt_sig 3.50 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_TTOF6600_DDA_Condition_B_Sample_Alpha_01
+  hills ?, features 38920; background p 0.333, mass shift 0.178 ppm, sigma 1.994 ppm; RT residual 3.09 min; best stage: mass shift ? ppm, sigma ? ppm, rt_sig ? min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 38991; background p 0.193, mass shift -0.064 ppm, sigma 1.176 ppm; RT residual 0.26 min; best stage: mass shift -0.06 ppm, sigma 1.18 ppm, rt_sig 3.50 min
+  own 1%: 329 groups: HUMAN 224, YEAST 99, ECOLI 4, ARATH 2, mixed 0; estimated error 1.87% (95% 0.23% to 6.71%)
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01: no human group in both
+#### k100 0
+LFQ_Orbitrap_DDA_Condition_A_Sample_Alpha_01
+  hills ?, features 89983; background p 0.419, mass shift -0.074 ppm, sigma 0.869 ppm; RT residual 0.13 min; best stage: mass shift -0.07 ppm, sigma 0.87 ppm, rt_sig 4.20 min
+  own 1%: 1621 groups: HUMAN 1172, YEAST 415, ECOLI 29, ARATH 5, mixed 0; estimated error 0.95% (95% 0.31% to 2.21%)
+LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01
+  hills ?, features 71314; background p 0.431, mass shift -0.133 ppm, sigma 1.207 ppm; RT residual 4.74 min; best stage: mass shift ? ppm, sigma ? ppm, rt_sig ? min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_TTOF6600_DDA_Condition_B_Sample_Alpha_01
+  hills ?, features 72720; background p 0.464, mass shift 0.229 ppm, sigma 1.723 ppm; RT residual 1.72 min; best stage: mass shift 0.23 ppm, sigma 1.72 ppm, rt_sig 3.50 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 73616; background p 0.246, mass shift -0.069 ppm, sigma 1.139 ppm; RT residual 0.21 min; best stage: mass shift -0.07 ppm, sigma 1.14 ppm, rt_sig 3.50 min
+  own 1%: 341 groups: HUMAN 237, YEAST 95, ECOLI 4, ARATH 5, mixed 0; estimated error 4.51% (95% 1.47% to 10.43%)
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01: no human group in both
+#### k200 0
+LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01
+  hills ?, features 133267; background p 0.588, mass shift -0.080 ppm, sigma 1.053 ppm; RT residual 2.24 min; best stage: mass shift -0.08 ppm, sigma 1.05 ppm, rt_sig 3.50 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_TTOF6600_DDA_Condition_B_Sample_Alpha_01
+  hills ?, features 135528; background p 0.587, mass shift 0.005 ppm, sigma 0.898 ppm; RT residual 1.52 min; best stage: mass shift 0.01 ppm, sigma 0.90 ppm, rt_sig 0.30 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 142237; background p 0.302, mass shift -0.072 ppm, sigma 1.012 ppm; RT residual 0.53 min; best stage: mass shift -0.07 ppm, sigma 1.01 ppm, rt_sig 3.50 min
+  own 1%: 174 groups: HUMAN 127, YEAST 43, ECOLI 3, ARATH 1, mixed 0; estimated error 1.77% (95% 0.04% to 9.73%)
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01: no human group in both
+#### local100 0
+LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01
+  hills ?, features 70918; background p 0.464, mass shift -0.045 ppm, sigma 1.498 ppm; RT residual 1.22 min; best stage: mass shift -0.05 ppm, sigma 1.50 ppm, rt_sig 3.50 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_TTOF6600_DDA_Condition_B_Sample_Alpha_01
+  hills ?, features 72481; background p 0.468, mass shift 0.333 ppm, sigma 1.392 ppm; RT residual 1.25 min; best stage: mass shift ? ppm, sigma ? ppm, rt_sig ? min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 67095; background p 0.185, mass shift 0.200 ppm, sigma 1.492 ppm; RT residual 1.52 min; best stage: mass shift 0.20 ppm, sigma 1.49 ppm, rt_sig 3.50 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01: no human group in both
+#### iso3 0
+LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01
+  hills ?, features 710736; background p 0.790, mass shift -0.018 ppm, sigma 0.485 ppm; RT residual 2.85 min; best stage: mass shift -0.02 ppm, sigma 0.48 ppm, rt_sig 0.30 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_TTOF6600_DDA_Condition_B_Sample_Alpha_01
+  hills ?, features 761964; background p 0.788, mass shift 0.025 ppm, sigma 0.627 ppm; RT residual 2.38 min; best stage: mass shift 0.02 ppm, sigma 0.63 ppm, rt_sig 0.32 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 181304; background p 0.503, mass shift 0.098 ppm, sigma 1.534 ppm; RT residual 4.21 min; best stage: mass shift 0.10 ppm, sigma 1.53 ppm, rt_sig 3.50 min
+  own 1%: 0 groups: HUMAN 0, YEAST 0, ECOLI 0, ARATH 0, mixed 0; estimated error nan% (95% nan% to nan%)
+A/B LFQ_TTOF6600_DDA_Condition_A_Sample_Alpha_01: no human group in both
+#### k50 1
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 38991; background p 0.220, mass shift 0.017 ppm, sigma 1.110 ppm; RT residual 0.27 min; best stage: mass shift 0.02 ppm, sigma 1.11 ppm, rt_sig 3.50 min
+  own 1%: 367 groups: HUMAN 258, YEAST 101, ECOLI 4, ARATH 4, mixed 0; estimated error 3.35% (95% 0.92% to 8.52%)
+#### k50 2
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 38991; background p 0.192, mass shift -0.069 ppm, sigma 1.147 ppm; RT residual 0.27 min; best stage: mass shift -0.07 ppm, sigma 1.15 ppm, rt_sig 5.25 min
+  own 1%: 304 groups: HUMAN 219, YEAST 82, ECOLI 2, ARATH 1, mixed 0; estimated error 1.01% (95% 0.03% to 5.60%)
+#### k100 1
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 73616; background p 0.251, mass shift -0.021 ppm, sigma 1.160 ppm; RT residual 0.57 min; best stage: mass shift -0.02 ppm, sigma 1.16 ppm, rt_sig 3.50 min
+  own 1%: 274 groups: HUMAN 195, YEAST 76, ECOLI 3, ARATH 0, mixed 0; estimated error 0.00% (95% 0.00% to 4.12%)
+#### k100 2
+LFQ_Waters_SynaptXS_DDA_Condition_A_Sample_Beta_01
+  hills ?, features 73616; background p 0.249, mass shift -0.036 ppm, sigma 1.162 ppm; RT residual 0.51 min; best stage: mass shift -0.04 ppm, sigma 1.16 ppm, rt_sig 5.25 min
+  own 1%: 267 groups: HUMAN 191, YEAST 74, ECOLI 2, ARATH 0, mixed 0; estimated error 0.00% (95% 0.00% to 4.22%)

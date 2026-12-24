@@ -3,7 +3,7 @@
 
 Estimated error of uno's own 1% list: Arabidopsis groups x (1 + 1/r) / all accepted target
 groups, r = distinct Arabidopsis / distinct three-species peptides searched. The interval
-resamples protein groups. A/B: for groups in both own-1% lists, the median log2 ratio of the
+is the exact binomial one over protein groups. A/B: for groups in both own-1% lists, the median log2 ratio of the
 peptide ions quantified in both runs, centred on the median human group. Expected log2 A/B:
 human 0, yeast +1, E. coli -2."""
 import csv
@@ -13,6 +13,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import beta
 
 ROOT = Path.home() / "Repos/uno-next/experiments/instruments/search"
 R, LEVEL, TAGS = 0.4813, 0.01, ("HUMAN", "YEAST", "ECOLI", "ARATH")
@@ -34,12 +35,13 @@ def accepted(base):
             for p in table(f"{base}.proteins.tsv") if p["decoy"] == "0" and float(p["q_value"]) <= LEVEL}
 
 
-def estimate(labels, draws=4000):
-    trap = np.array([s == "ARATH" for s in labels], float)
-    if not len(trap):
+def estimate(labels):
+    """point and exact (Clopper-Pearson) 95% interval; a bootstrap gives 0 to 0 for lists without Arabidopsis"""
+    n, k = len(labels), sum(s == "ARATH" for s in labels)
+    if not n:
         return np.nan, np.nan, np.nan
-    boot = np.random.default_rng(0).binomial(len(trap), trap.mean(), draws) / len(trap)
-    return tuple(np.array([trap.mean(), *np.percentile(boot, [2.5, 97.5])]) * (1 + 1 / R))
+    low, high = beta.ppf(0.025, k, n - k + 1) if k else 0.0, beta.ppf(0.975, k + 1, n - k)
+    return tuple(np.array([k / n, low, high]) * (1 + 1 / R))
 
 
 def ions(base, groups):
