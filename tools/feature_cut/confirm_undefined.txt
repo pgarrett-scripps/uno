@@ -1,0 +1,21 @@
+base: own-1% groups over 75 searches: 9 with 0, 32 under 1,000, median 1260; runs with a 0: TechAE_B01, TechAE_B05, TechAE_C02, TechAE_D02, TechAE_E02
+t100: own-1% groups over 75 searches: 0 with 0, 3 under 1,000, median 2324; runs with a 0: none
+
+own 1%: median over runs of t100 / base (95% interval)
+  undefined = infinite  2.328 (1.335-3.294), lowest run 0.921, runs above 1: 23 of 25
+  undefined = left out  1.807 (1.151-2.323), lowest run 0.845, runs above 1: 21 of 24
+  undefined = 1         1.341 (1.133-2.006), lowest run 0.921, runs above 1: 20 of 25
+  undefined = 0         1.341 (1.133-2.006), lowest run 0.000, runs above 1: 20 of 25
+  only the 20 runs without a 0: 1.508
+
+depth 5%: median over runs of t100 / base (95% interval)
+  undefined = infinite  1.753 (1.205-2.053), lowest run 0.870, runs above 1: 20 of 25
+  undefined = left out  1.405 (1.014-1.857), lowest run 0.870, runs above 1: 18 of 24
+  undefined = 1         1.205 (1.006-1.753), lowest run 0.870, runs above 1: 17 of 25
+  undefined = 0         1.205 (1.006-1.753), lowest run 0.000, runs above 1: 17 of 25
+  only the 20 runs without a 0: 1.274
+
+by base's own-1% groups in the same search (description, no mark): searches, median t100 / base own 1%, depth at 5%
+  base 1-999: 23, 4.947, 2.338
+  base 1000-1999: 23, 1.407, 1.221
+  base 2000-9998: 20, 1.065, 0.943
