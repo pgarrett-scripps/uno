@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `--max-features N` (`matching.max_features`), off by default: search only features that
+  are among the N most intense of the run and have charge 2 or more and at least 3 scans.
+  For long Orbitrap runs, with N = 100000; it can cost proteins on other runs. uno prints
+  the features before and after and records them in the run manifest. Works with
+  `--features` and `--raw`. Measurements and limits: `docs/max-features.md`.
 - `scoring.consensus_passes` (default 1, off): run the scoring stage several
   times on the same features, decoys, matches and RT predictions, changing only
   the RT-fit, cross-validation and classifier seeds, and report one protein list

@@ -1,12 +1,13 @@
 use anyhow::{bail, Context, Result};
 use clap::Parser;
 use std::collections::HashMap;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::time::Instant;
 use uno_core::im::ImModel;
 use uno_core::{
-    match_features, match_features_topk, score, DigestConfig, FeatureMatrix, MatchConfig,
-    PeptideDb, ProteinConfig, RtModel, ScoreConfig,
+    match_features, match_features_topk, score, DigestConfig, FeatureCut, FeatureMatrix,
+    MatchConfig, PeptideDb, ProteinConfig, RtModel, ScoreConfig,
 };
 
 mod im_cli;
@@ -241,6 +242,18 @@ struct Cli {
     #[arg(long)]
     matrix_min_runs: Option<u32>,
 
+    /// Before the search, keep only features that are among the N most intense of the run
+    /// (apex intensity) and have charge 2 or more and at least 3 scans. Off by default, and
+    /// never switched on by uno. Meant for long Orbitrap runs with several hundred thousand
+    /// features; 100000 is the only value we suggest. In two data sets, with 313,000 to
+    /// 445,000 features per run, it gave more proteins; in the larger one mostly in searches
+    /// that did badly without it. No gain on short runs in general, and one FAIMS run with 101,000 features
+    /// lost 5 to 17%. It quantifies about 18% fewer peptide ions. Works with --features and
+    /// --raw, not with aligned matrices. Overrides `matching.max_features`. See
+    /// docs/max-features.md.
+    #[arg(long, value_name = "N", allow_negative_numbers = true, conflicts_with_all = ["matrix", "matrix_long"])]
+    max_features: Option<NonZeroUsize>,
+
     /// Protein FASTA database.
     #[arg(long, required = true)]
     fasta: Option<PathBuf>,
@@ -382,6 +395,10 @@ impl Config {
             self.scoring.seed = seed;
         }
     }
+
+    fn apply_cli_max_features(&mut self, max_features: Option<NonZeroUsize>) {
+        self.matching.max_features = max_features.or(self.matching.max_features);
+    }
 }
 
 fn main() -> Result<()> {
@@ -405,6 +422,12 @@ fn main() -> Result<()> {
     };
     config.scoring.validate().map_err(anyhow::Error::msg)?;
     config.apply_cli_seed(cli.seed);
+    config.apply_cli_max_features(cli.max_features);
+    anyhow::ensure!(
+        config.matching.max_features.is_none() || (cli.features.is_some() || cli.raw.is_some()),
+        "matching.max_features works with --features and --raw only: aligned matrices do not \
+         carry the number of scans of each feature"
+    );
     if config.scoring.consensus_passes > 1 {
         anyhow::ensure!(
             cli.out_peptide_scores.is_none(),
@@ -453,6 +476,7 @@ fn main() -> Result<()> {
         .matrix_min_runs
         .unwrap_or(if cli.matrix_joint { 1 } else { 2 });
     let t = Instant::now();
+    let mut feature_cut = None;
     let mut matrix = if let Some(path) = &cli.matrix_long {
         let bundle = uno_core::long_input::Bundle::open(path)?;
         if cli.matrix_joint {
@@ -467,7 +491,11 @@ fn main() -> Result<()> {
         }
     } else {
         match (&cli.features, &cli.raw, &cli.matrix) {
-            (Some(features), None, None) => FeatureMatrix::load(features)?,
+            (Some(features), None, None) => {
+                let (m, cut) = FeatureMatrix::load_cut(features, config.matching.max_features)?;
+                feature_cut = cut;
+                m
+            }
             (None, Some(raw), None) => {
                 let koth_cfg = match &config.koth {
                     Some(c) => c.clone(),
@@ -496,8 +524,10 @@ fn main() -> Result<()> {
                     );
                     }
                 }
-                let features = koth_ingest::features_from_raw(raw, &koth_cfg)
-                    .with_context(|| format!("finding features in {}", raw.display()))?;
+                let (features, cut) =
+                    koth_ingest::features_from_raw(raw, &koth_cfg, config.matching.max_features)
+                        .with_context(|| format!("finding features in {}", raw.display()))?;
+                feature_cut = cut;
                 config.koth = Some(koth_cfg); // for the run manifest
                 features
             }
@@ -516,6 +546,9 @@ fn main() -> Result<()> {
             _ => bail!("provide exactly one of --features, --raw, or --matrix"),
         }
     };
+    if let Some(cut) = &feature_cut {
+        eprintln!("{}", cut_notice(cut));
+    }
     uno_core::joint::restrict_observations(&mut matrix, &config.matching);
     log::info!(
         "loaded {} features from input ({:.1}s)",
@@ -538,7 +571,8 @@ fn main() -> Result<()> {
     );
 
     let models = load_models(&cli)?;
-    let record = search_loaded(&cli, &config, &matrix, &db, &models, None)?;
+    let mut record = search_loaded(&cli, &config, &matrix, &db, &models, None)?;
+    record.feature_cut = feature_cut;
     if cli.dump_candidate_peptides.is_some() {
         return Ok(());
     }
@@ -610,6 +644,7 @@ fn write_manifest(
             "effective_config": config,
             "koth_config_toml": koth,
             "consensus_passes": record.passes,
+            "feature_cut": record.feature_cut,
             "abundance_method_used": record.abundance_used,
             "matrix_min_runs": matrix_min_runs,
             "rt_source": if cli.rt_library.is_some() { "library" }
@@ -723,12 +758,23 @@ fn abundance_notice(requested: Option<AbundanceMethod>, used: AbundanceMethod) -
     }
 }
 
+/// Line shown on screen when features were cut. Printed, not logged, like the abundance method.
+fn cut_notice(cut: &FeatureCut) -> String {
+    format!(
+        "Feature cut (max_features = {}): {} features found, {} kept (among the {0} most intense, \
+         charge 2 or more, at least 3 scans)",
+        cut.max_features, cut.features_before, cut.features_after
+    )
+}
+
 /// What a finished search did, for the run manifest.
 #[derive(Default)]
 struct SearchRecord {
     passes: Vec<uno_core::consensus::PassSummary>,
     /// Method behind the abundance table, if one was written.
     abundance_used: Option<AbundanceMethod>,
+    /// Features removed before the search, if `max_features` was set.
+    feature_cut: Option<FeatureCut>,
 }
 
 fn search_loaded(
@@ -1075,6 +1121,7 @@ fn search_loaded(
     Ok(SearchRecord {
         passes: result.passes,
         abundance_used,
+        feature_cut: None,
     })
 }
 
@@ -1121,6 +1168,32 @@ mod seed_config_tests {
         assert!(abundance_notice(none, Sum).contains("method: sum"));
         assert!(abundance_notice(sum, Sum).starts_with("Protein abundance method: sum"));
         assert!(abundance_notice(none, Ratio).starts_with("Protein abundance method: ratio"));
+    }
+
+    #[test]
+    fn max_features_is_off_by_default_and_must_be_positive() {
+        let parse = |route: &str, extra: &[&str]| {
+            let args = ["uno", route, "run.tsv", "--fasta", "db.fasta"];
+            Cli::try_parse_from(args.iter().chain(extra))
+        };
+        assert_eq!(parse("--features", &[]).unwrap().max_features, None);
+        assert_eq!(Config::default().matching.max_features, None);
+        let asked = ["--max-features", "100000"];
+        let cli = parse("--raw", &asked).unwrap();
+        for bad in ["0", "-5", "1e5"] {
+            assert!(parse("--features", &["--max-features", bad]).is_err());
+        }
+        for route in ["--matrix", "--matrix-long"] {
+            assert!(parse(route, &asked).is_err());
+        }
+        let config = |text: &str| toml::from_str::<Config>(text);
+        assert!(config("[matching]\nmax_features = 0\n").is_err());
+        assert!(config("[matching]\nmax_features = -1\n").is_err());
+        let mut cfg = config("[matching]\nmax_features = 7\n").unwrap();
+        cfg.apply_cli_max_features(None);
+        assert_eq!(cfg.matching.max_features, NonZeroUsize::new(7));
+        cfg.apply_cli_max_features(cli.max_features);
+        assert_eq!(cfg.matching.max_features, NonZeroUsize::new(100_000));
     }
 
     #[test]

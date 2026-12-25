@@ -117,6 +117,11 @@ and matrix input. It is not a list of identified peptides: most rows are random 
 several peptides can share one feature. uno has no peptide-level q-value, so the table has
 none; the error rate uno reports is for proteins only.
 
+`--max-features 100000` searches only the 100,000 most intense features of a run that also
+have charge 2 or more and at least 3 scans. It is off by default and meant for long Orbitrap
+runs with several hundred thousand features. It does not help short runs in general and can
+cost proteins there; see [docs/max-features.md](docs/max-features.md) before using it.
+
 `scoring.consensus_passes = 3` runs the scoring stage three times with different seeds
 and reports one list from the mean scores, for about twice the CPU time. It is off by
 default. On 17 Orbitrap Astral HeLa runs held out for the purpose (2 to 50 ng, one

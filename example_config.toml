@@ -34,6 +34,9 @@ decoy_seed = 0
 ppm_tolerance = 10.0
 isotope_offsets = [-1, 0, 1]
 min_charge = 1
+# Off by default. For long Orbitrap runs: search only features that are among the N most
+# intense of the run and have charge 2 or more and at least 3 scans (docs/max-features.md).
+# max_features = 100000
 
 [scoring]
 # Shared scoring fallback seed. With no overrides, --seed N perturbs decoys,

@@ -40,7 +40,7 @@ pub mod score;
 pub use calibrate::Calibration;
 pub use database::{DigestConfig, PeptideDb, TheoPeptide};
 pub use im::{im_features, ImModel, IM_N_FEATURES};
-pub use input::{Feature, FeatureMatrix};
+pub use input::{Feature, FeatureCut, FeatureMatrix};
 pub use matching::{match_features, match_features_topk, MatchConfig, Pfm};
 pub use protein::{ProteinConfig, ProteinId};
 pub use rt::{rt_features, RtModel, RT_N_FEATURES};
