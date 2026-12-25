@@ -21,11 +21,12 @@
 //! table to the uno config TOML.
 
 use anyhow::{Context, Result};
+use std::num::NonZeroUsize;
 use std::path::Path;
 use std::time::Instant;
 
 use koth_ms::config::KothConfig;
-use uno_core::{Feature, FeatureMatrix};
+use uno_core::{Feature, FeatureCut, FeatureMatrix};
 
 /// The biosaur2-matching koth config used when the uno config has no `[koth]`
 /// table. See module docs for why these particular values.
@@ -70,8 +71,13 @@ pub fn default_config_for(path: &Path) -> Result<KothConfig> {
 }
 
 /// Run koth's feature finder in-process on `path` (mzML / `.d` / `.raw`) and
-/// return the single-run `FeatureMatrix` uno's search consumes.
-pub fn features_from_raw(path: &Path, config: &KothConfig) -> Result<FeatureMatrix> {
+/// return the single-run `FeatureMatrix` uno's search consumes, cut to the most intense
+/// features if `max_features` is set (`uno_core::input::most_intense`).
+pub fn features_from_raw(
+    path: &Path,
+    config: &KothConfig,
+    max_features: Option<NonZeroUsize>,
+) -> Result<(FeatureMatrix, Option<FeatureCut>)> {
     // uno generates its own decoys downstream; koth's spectrum-shuffle decoy
     // mode must stay off here or we'd be searching shuffled spectra.
     let mut cfg = config.clone();
@@ -111,7 +117,8 @@ pub fn features_from_raw(path: &Path, config: &KothConfig) -> Result<FeatureMatr
         .unwrap_or("run")
         .to_string();
 
-    let features = scored
+    let mut scans = Vec::new();
+    let mut features = scored
         .iter()
         .filter_map(|sf| {
             let f = &sf.feature;
@@ -121,6 +128,10 @@ pub fn features_from_raw(path: &Path, config: &KothConfig) -> Result<FeatureMatr
             // `--raw` matches koth_ff's own TSV writer rather than assuming positive.
             let mass = sf.monoisotopic_neutral_mass(cfg.file.polarity)?;
             let im = f.im_apex();
+            if max_features.is_some() {
+                // Scans along the profile; `n_scans_total` adds up all isotope peaks.
+                scans.push(f.elution_profile().2.len());
+            }
             Some(Feature {
                 mass,
                 mz: sf.monoisotopic_mz(),
@@ -148,14 +159,16 @@ pub fn features_from_raw(path: &Path, config: &KothConfig) -> Result<FeatureMatr
             })
         })
         .collect::<Vec<_>>();
+    let cut = max_features.map(|n| uno_core::input::cut_features(&mut features, &scans, n));
 
-    Ok(FeatureMatrix {
+    let matrix = FeatureMatrix {
         run_names: vec![run_name],
         features,
         matrix_evidence: None,
         joint_evidence: None,
         joint_cell_evidence: None,
-    })
+    };
+    Ok((matrix, cut))
 }
 
 #[cfg(test)]

@@ -11,6 +11,7 @@
 //! biosaur2 name aliases (`nIsotopes`↔`n_isotopes`, `nScans`↔`n_scans`).
 
 use anyhow::{anyhow, Context, Result};
+use std::num::NonZeroUsize;
 use std::path::Path;
 
 /// Optional, label-independent summaries derived from KOTH's LFQ details.
@@ -86,6 +87,32 @@ pub struct FeatureMatrix {
     pub joint_cell_evidence: Option<Vec<[f32; 12]>>,
 }
 
+/// What the `max_features` cut did to a run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct FeatureCut {
+    pub max_features: usize,
+    pub features_before: usize,
+    pub features_after: usize,
+}
+
+/// The `max_features` cut: which `(apex intensity, charge, scans)` rows of one run to keep.
+/// A feature stays if its intensity is at least that of the `n`-th most intense feature of
+/// the whole run (so ties at the limit all stay) and it has charge 2 or more and at least 3
+/// scans. The intensity limit is set before the other two conditions, so fewer than `n`
+/// features usually remain. Only this combination has been tested. Scans are counted along
+/// the elution profile, not summed over isotope peaks.
+pub fn most_intense(rows: &[(f64, u8, usize)], n: NonZeroUsize) -> Vec<bool> {
+    let mut sorted: Vec<f64> = rows.iter().map(|r| r.0).collect();
+    sorted.sort_unstable_by(|a, b| b.total_cmp(a));
+    let limit = match sorted.get(n.get().min(rows.len()).wrapping_sub(1)) {
+        Some(&limit) => limit,
+        None => return Vec::new(),
+    };
+    rows.iter()
+        .map(|&(intensity, charge, scans)| intensity >= limit && charge >= 2 && scans >= 3)
+        .collect()
+}
+
 impl FeatureMatrix {
     pub fn len(&self) -> usize {
         self.features.len()
@@ -100,19 +127,31 @@ impl FeatureMatrix {
 
     /// Load a single-run biosaur2 feature file (`*.features.tsv`).
     pub fn load(features_path: impl AsRef<Path>) -> Result<Self> {
-        let (intensity_name, rows) =
-            read_features(features_path.as_ref()).with_context(|| "reading feature file")?;
-        let features = rows
+        Ok(Self::load_cut(features_path, None)?.0)
+    }
+
+    /// [`FeatureMatrix::load`], keeping only the features that pass [`most_intense`]. The
+    /// table then needs apex intensities and scan counts; without them this is an error.
+    pub fn load_cut(
+        features_path: impl AsRef<Path>,
+        max_features: Option<NonZeroUsize>,
+    ) -> Result<(Self, Option<FeatureCut>)> {
+        let (intensity_name, rows, scans) =
+            read_features(features_path.as_ref(), max_features.is_some())
+                .with_context(|| "reading feature file")?;
+        let mut features = rows
             .into_iter()
             .map(MatrixRow::into_feature)
             .collect::<Vec<_>>();
-        Ok(FeatureMatrix {
+        let cut = max_features.map(|n| cut_features(&mut features, &scans, n));
+        let matrix = FeatureMatrix {
             run_names: vec![intensity_name],
             features,
             matrix_evidence: None,
             joint_evidence: None,
             joint_cell_evidence: None,
-        })
+        };
+        Ok((matrix, cut))
     }
 
     /// Load a koth-aligned consensus matrix (`intensity_matrix.tsv`): one row per
@@ -314,6 +353,69 @@ impl MatrixRow {
     }
 }
 
+/// Apply [`most_intense`] to one run; `scans` is parallel to `features`.
+pub fn cut_features(features: &mut Vec<Feature>, scans: &[usize], n: NonZeroUsize) -> FeatureCut {
+    assert_eq!(features.len(), scans.len(), "one scan count per feature");
+    let rows: Vec<_> = features
+        .iter()
+        .zip(scans)
+        .map(|(f, &scans)| (f.intensities[0], f.charge, scans))
+        .collect();
+    let mut keep = most_intense(&rows, n).into_iter();
+    features.retain(|_| keep.next().unwrap());
+    FeatureCut {
+        max_features: n.get(),
+        features_before: rows.len(),
+        features_after: features.len(),
+    }
+}
+
+/// Where the number of scans of a feature is read from.
+enum ScanColumn {
+    /// koth's `elution_profile`, a JSON array with one value per scan.
+    Profile(usize),
+    Count(usize),
+}
+
+impl ScanColumn {
+    fn from_header(header: &csv::StringRecord) -> Result<Self> {
+        let find = |name: &str| header.iter().position(|h| h == name);
+        if let Some(c) = find("elution_profile") {
+            return Ok(Self::Profile(c));
+        }
+        // koth's nScans adds the scans of all isotope peaks, which is a different number.
+        if find("isotope_score").is_some() {
+            return Err(anyhow!(
+                "max_features needs the `elution_profile` column of a koth feature table: \
+                 koth's nScans is summed over isotope peaks and cannot replace it"
+            ));
+        }
+        find("nScans")
+            .or_else(|| find("n_scans"))
+            .map(Self::Count)
+            .ok_or_else(|| {
+                anyhow!("max_features needs a scan count per feature: no `nScans` column")
+            })
+    }
+
+    fn read(&self, rec: &csv::StringRecord) -> Option<usize> {
+        match *self {
+            Self::Profile(c) => {
+                let inner = rec.get(c)?.trim().strip_prefix('[')?.strip_suffix(']')?;
+                Some(if inner.trim().is_empty() {
+                    0
+                } else {
+                    inner.matches(',').count() + 1
+                })
+            }
+            Self::Count(c) => {
+                let n: f64 = rec.get(c)?.trim().parse().ok()?;
+                (n >= 0.0 && n.is_finite()).then_some(n as usize)
+            }
+        }
+    }
+}
+
 /// Column indices within a single-run feature-file header, located by name.
 struct Layout {
     mass: usize,
@@ -379,8 +481,9 @@ impl Layout {
     }
 }
 
-/// Read a single-run feature TSV. Returns (intensity_column_name, rows).
-fn read_features(path: &Path) -> Result<(String, Vec<MatrixRow>)> {
+/// Read a single-run feature TSV. Returns (intensity_column_name, rows, scans per row);
+/// scans are read, and apex intensities required, only if `for_cut`.
+fn read_features(path: &Path, for_cut: bool) -> Result<(String, Vec<MatrixRow>, Vec<usize>)> {
     let mut rdr = csv::ReaderBuilder::new()
         .delimiter(b'\t')
         .flexible(false)
@@ -389,6 +492,15 @@ fn read_features(path: &Path) -> Result<(String, Vec<MatrixRow>)> {
 
     let header = rdr.headers()?.clone();
     let layout = Layout::from_header(&header)?;
+    if for_cut && layout.intensity_name != "intensityApex" {
+        return Err(anyhow!(
+            "max_features ranks features by apex intensity: no `intensityApex` column"
+        ));
+    }
+    let scan_column = for_cut
+        .then(|| ScanColumn::from_header(&header))
+        .transpose()?;
+    let mut scans = Vec::new();
 
     let parse_f64 = |rec: &csv::StringRecord, col: usize, what: &str, line: usize| -> Result<f64> {
         let s = rec.get(col).unwrap_or("");
@@ -414,6 +526,17 @@ fn read_features(path: &Path) -> Result<(String, Vec<MatrixRow>)> {
             .parse::<u8>()
             .map_err(|_| anyhow!("line {line}: cannot parse charge"))?;
 
+        if let Some(column) = &scan_column {
+            scans.push(column.read(&rec).ok_or_else(|| {
+                anyhow!("line {line}: max_features needs a scan count for every feature")
+            })?);
+            if !opt_f64(layout.intensity).is_some_and(f64::is_finite) {
+                return Err(anyhow!(
+                    "line {line}: max_features needs an intensityApex for every feature"
+                ));
+            }
+        }
+
         rows.push(MatrixRow {
             mass: parse_f64(&rec, layout.mass, "massCalib", line)?,
             mz: parse_f64(&rec, layout.mz, "mz", line)?,
@@ -435,7 +558,7 @@ fn read_features(path: &Path) -> Result<(String, Vec<MatrixRow>)> {
         });
     }
 
-    Ok((layout.intensity_name, rows))
+    Ok((layout.intensity_name, rows, scans))
 }
 
 #[cfg(test)]
@@ -516,6 +639,68 @@ mod tests {
         let error = FeatureMatrix::load_matrix(&path, 2).unwrap_err();
         std::fs::remove_file(path).unwrap();
         assert!(error.to_string().contains("all nine named columns"));
+    }
+
+    fn load_text(text: &str, n: usize) -> Result<(FeatureMatrix, Option<FeatureCut>)> {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        std::io::Write::write_all(&mut file, text.replace(' ', "\t").as_bytes()).unwrap();
+        FeatureMatrix::load_cut(file.path(), NonZeroUsize::new(n))
+    }
+
+    #[test]
+    fn most_intense_keeps_ties_and_applies_charge_and_scans_after_ranking() {
+        let keep = |rows: &[(f64, u8, usize)], n| most_intense(rows, NonZeroUsize::new(n).unwrap());
+        // Two features tie at the second rank: both stay.
+        let tied = [(5.0, 2, 3), (9.0, 2, 3), (5.0, 3, 9), (4.0, 2, 3)];
+        assert_eq!(keep(&tied, 2), [true, true, true, false]);
+        // Charge 1 and short features take up ranks but are not kept.
+        let mixed = [(9.0, 1, 5), (8.0, 2, 2), (7.0, 2, 3), (6.0, 2, 3)];
+        assert_eq!(keep(&mixed, 3), [false, false, true, false]);
+        // More than the run has: only charge and scans count.
+        assert_eq!(keep(&mixed, 100), [false, false, true, true]);
+        assert!(keep(&[], 5).is_empty());
+    }
+
+    #[test]
+    fn cut_reads_scans_from_the_elution_profile_of_a_koth_table() {
+        // koth's nScans (summed over isotope peaks) says 6, the profile says 2 and 3.
+        let text =
+            "massCalib mz charge rtApex intensityApex nScans isotope_score elution_profile\n\
+                    1000 501 2 10 5e3 6 0.9 [1.0,2.0]\n\
+                    1100 551 2 12 4e3 6 0.9 [1.0,2.0,1.0]\n";
+        let (m, cut) = load_text(text, 10).unwrap();
+        assert_eq!(m.len(), 1);
+        assert_eq!(m.features[0].mass, 1100.0);
+        let expected = FeatureCut {
+            max_features: 10,
+            features_before: 2,
+            features_after: 1,
+        };
+        assert_eq!(cut, Some(expected));
+        let (all, none) = load_text(text, 0).unwrap(); // NonZeroUsize::new(0) is None: off
+        assert_eq!((all.len(), none), (2, None));
+
+        let without = text.replace("elution_profile", "other");
+        let error = format!("{:#}", load_text(&without, 10).unwrap_err());
+        assert!(error.contains("elution_profile"), "{error}");
+        assert_eq!(load_text(&without, 0).unwrap().0.len(), 2);
+    }
+
+    #[test]
+    fn cut_reads_nscans_of_a_biosaur2_table_and_names_missing_columns() {
+        let text = "massCalib mz charge rtApex intensityApex nScans\n\
+                    1000 501 2 10 5e3 2\n1100 551 2 12 4e3 3\n";
+        assert_eq!(load_text(text, 10).unwrap().0.features[0].mass, 1100.0);
+        for (column, renamed) in [("nScans", "x"), ("intensityApex", "intensitySum")] {
+            let bad = text.replace(column, renamed);
+            let error = format!("{:#}", load_text(&bad, 10).unwrap_err());
+            assert!(error.contains(column), "{error}");
+        }
+        let error = format!(
+            "{:#}",
+            load_text(&text.replace("5e3 2", "5e3 "), 10).unwrap_err()
+        );
+        assert!(error.contains("line 2"), "{error}");
     }
 
     #[test]

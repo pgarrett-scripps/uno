@@ -36,6 +36,10 @@ pub struct MatchConfig {
     /// Skip features whose `combined_score` (isotope x coelution) is below this
     /// (0 = off). Use with `min_isotopes`; see that field for the measurements.
     pub min_combined_score: f64,
+    /// Search only features that are among this many most intense of the run and have
+    /// charge 2 or more and at least 3 scans (`None` = off). Applied while a single run is
+    /// loaded, not by the matcher: see [`crate::input::most_intense`].
+    pub max_features: Option<std::num::NonZeroUsize>,
 }
 
 impl Default for MatchConfig {
@@ -46,6 +50,7 @@ impl Default for MatchConfig {
             min_charge: 1,
             min_isotopes: 0,
             min_combined_score: 0.0,
+            max_features: None,
         }
     }
 }
