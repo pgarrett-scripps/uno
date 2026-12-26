@@ -10,7 +10,8 @@ Readings fixed before any result was computed:
 - judged: chosen with seed s, reported with seed s+1. 'same seed' is printed without a mark.
 - ceiling: the largest entrapment depth at 5% in the reported seed itself.
 - random: mean of the ratios over the choices; its estimate pools the lists of all choices.
-- a ratio with denominator 0 is numerator / 1, so 0 / 0 is 0.
+- a ratio with denominator 0 is numerator / 1, and 0 / 0 is 1 (lead, before the run).
+- mark 5 (lead, before the run): judged ratio at least 0.90 in at least 4 of 5 (A), 20 of 25 (C), 29 of 36 (B) units.
 - A Alpha_01 has only seed 0 of base and t100: shown with the same seed, no seed shift."""
 import csv
 import statistics as st
@@ -67,9 +68,13 @@ def policies(arms):
     return p
 
 
+def quotient(x, ref):
+    return x / ref if ref else x or 1
+
+
 def ratio(u, pick, key, ref):
     """median over the reported seeds of reported / reference in the same seed"""
-    return st.median(st.mean(u[c][key] for c in pick(u, s)) / max(1, u[ref, s][key]) for s in SEEDS)
+    return st.median(st.mean(quotient(u[c][key], u[ref, s][key]) for c in pick(u, s)) for s in SEEDS)
 
 
 def pooled(units, pick, f):
@@ -122,7 +127,7 @@ def judge(sets, shown):
                 print(f"    {p:16} " + "  ".join("/".join(f"{results['B', p][0][x][k, FAIMS]:.3f}" for x in ("d2", "d5")) for k in H.INPUTS))
     print(f"\n{SHOWN}, shown only, seed 0 for choice and report: " + "; ".join(f"{a} own 1% {x['own'][0.01]}, own 5% {x['own'][0.05]}, depth 2% {x['d2']}, 5% {x['d5']}" for a, x in shown.items()) +
           "; chosen: " + ", ".join(f"{r} {choose(shown, x)}" for r, x in RULES.items()))
-    print("\nZERO CASES: lists with 0 target groups; reference values of 0 (ratio = reported / 1)")
+    print("\nZERO CASES: lists with 0 target groups; reference values of 0 (ratio = reported / 1; 0 / 0 = 1)")
     zero = [f"{n} {label(k)} {a} seed {s}: 0 groups at uno's q <= {x:.0%}" for n, (_, _, us) in sets.items() for k, u in us.items() for (a, s), d in u.items() for x in RULES.values() if not d["own"][x]]
     zero += [f"{n} {label(k)} reference {ref} seed {s}: {t} is 0" for n, (_, ref, us) in sets.items() for k, u in us.items() for s in SEEDS
              for x, t in (("n1", "own 1%"), ("d2", "depth 2%"), ("d5", "depth 5%")) if not u[ref, s][x]]
@@ -138,6 +143,9 @@ def judge(sets, shown):
         m += [(3, f"FAIMS {k} {t} to base", b[x][k, FAIMS], 0.95, True) for k in H.INPUTS for x, t in (("d2", "depth 2%"), ("d5", "depth 5%"))]
         m += [(4, f"{n} pooled own-1% estimate", results[n, r][1], 0.015, False) for n in "AC"]
         m += [(4, "B pooled own-1% estimate", results["B", r][1], 1.10 * results["B", "always base"][1], False)]
+        for n, x, t, least in (("A", "n1", "own 1%", 4), ("A", "d5", "depth 5%", 4), ("C", "n1", "own 1%", 20), ("C", "d5", "depth 5%", 20), ("B", "d5", "depth 5%", 29)):
+            v = results[n, r][0][x].values()
+            m.append((5, f"{n} {t}, units of {len(v)} with a ratio of at least 0.90", sum(y >= 0.90 for y in v), least, True))
         good = {}
         for i, t, v, limit, least in m:
             ok = v >= limit if least else v <= limit

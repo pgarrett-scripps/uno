@@ -82,12 +82,17 @@ assert all(passed.values()) and "VERDICT: PASS, R1" in text and "ZERO CASES" in 
 assert res["B", "always t100"][0]["d5"]["koth", T.FAIMS] < 0.95
 assert abs(res["C", "random"][0]["n1"]["TechAE_A01"] - 250 / 300) < 1e-12
 
-# 5. an empty base list: listed, not chosen; an empty reference counts as 1
+assert [T.quotient(*x) for x in ((0, 0), (7, 0), (0, 4), (3, 4))] == [1, 7, 0, 0.75]
+
+
+# 5. an empty base list: listed, not chosen; an empty reference counts as 1, both empty is no change
 def empty(name, unit, cut, seed):
     if name == "C" and unit == "TechAE_B01" and cut == "base":
         return 0, 0, ()
     if name == "B" and unit == ("koth", "astral_200pg_rep1") and cut == "base":
         return 0, 0, ()
+    if name == "B" and unit == ("koth", "astral_200pg_rep2"):
+        return 0, 0, set(range(5))
     return good(name, unit, cut, seed)
 
 
@@ -96,6 +101,7 @@ assert "C TechAE_B01 base seed 0: 0 groups at uno's q <= 1%" in text
 assert "B koth astral_200pg_rep1 reference base seed 2: own 1% is 0" in text
 assert res["C", "R1"][0]["n1"]["TechAE_B01"] == 1 and res["C", "always base"][0]["n1"]["TechAE_B01"] == 0
 assert res["B", "R1"][0]["n1"]["koth", "astral_200pg_rep1"] == 149     # 149 human / 1
+assert res["B", "R1"][0]["d5"]["koth", "astral_200pg_rep2"] == 1 == res["B", "always t100"][0]["n1"]["koth", "astral_200pg_rep2"]
 
 # 6. each mark can fail on its own
 def bad(which):
@@ -109,13 +115,20 @@ def bad(which):
             return (200, 20, {199}) if cut == "base" else (230, 20, set(range(100, 120)))
         if which == 4 and name == "A" and cut == "t100":
             return 300, 20, {290, 291, 292}
+        few = {5: T.V.RUNS[:2], 6: T.V.RUNS[:1], 7: T.PXD_RUNS[:6], 8: T.PXD_RUNS[:5]}.get(which, ())
+        if unit in few:                                                   # base has the longer lists, false groups right below its 1% line
+            return (301, 70, set(range(301, 376))) if cut == "base" else (300, 60, {299})
         return n1, n5, wrong
     return size
 
 
-for i in (1, 2, 3, 4):
+for i in (1, 2, 3, 4, 5, 7):
     passed, res, sets, text = run(bad(i))
     line = next(x for x in text.splitlines() if x.startswith("  R1: mark"))
-    assert f"mark {i} FAIL" in line and not passed["R1"] and "VERDICT: FAIL" in text, (i, line)
+    assert f"mark {min(i, 5)} FAIL" in line and not passed["R1"] and "VERDICT: FAIL" in text, (i, line)
     print(i, line.strip())
+for i in (6, 8):                                                          # one run fewer below 0.90: mark 5 holds
+    line = next(x for x in run(bad(i))[3].splitlines() if x.startswith("  R1: mark"))
+    print(i, line.strip())
+    assert "mark 5 pass" in line
 print("all tests pass")
