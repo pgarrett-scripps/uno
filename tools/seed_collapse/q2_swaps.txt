@@ -1,0 +1,24 @@
+D01: bad seed 0 903, good seed 2 2625, line 1312
+  decoy  from the other: bad becomes  2420 FLIP, first curve covers 69%, to 138 min          | good becomes  1232 FLIP, first curve covers 39%, to 83 min
+  rt     from the other: bad becomes  1162     , first curve covers 39%, to 83 min           | good becomes  2401     , first curve covers 69%, to 138 min
+  cv     from the other: bad becomes   790     , first curve covers 50%, to 101 min          | good becomes  2504     , first curve covers 69%, to 138 min
+  clf    from the other: bad becomes   831     , first curve covers 50%, to 101 min          | good becomes  2499     , first curve covers 69%, to 138 min
+  curve  from the other: bad becomes  2443 FLIP                                              | good becomes  1947     
+A05: bad seed 1 128, good seed 0 2495, line 1248
+  decoy  from the other: bad becomes   911     , first curve covers 28%, to 58 min           | good becomes  2341     , first curve covers 49%, to 101 min
+  rt     from the other: bad becomes  2325 FLIP, first curve covers 49%, to 101 min          | good becomes   948 FLIP, first curve covers 28%, to 58 min
+  cv     from the other: bad becomes   117     , first curve covers 19%, to 47 min           | good becomes  2424     , first curve covers 58%, to 120 min
+  clf    from the other: bad becomes   775     , first curve covers 19%, to 47 min           | good becomes  2454     , first curve covers 58%, to 120 min
+  curve  from the other: bad becomes  2553 FLIP                                              | good becomes     0 FLIP
+E04: bad seed 2 173, good seed 0 2603, line 1302
+  decoy  from the other: bad becomes  2246 FLIP, first curve covers 41%, to 96 min           | good becomes  1724     , first curve covers 52%, to 73 min
+  rt     from the other: bad becomes  1646 FLIP, first curve covers 52%, to 73 min           | good becomes  2346     , first curve covers 41%, to 96 min
+  cv     from the other: bad becomes   257     , first curve covers 35%, to 61 min           | good becomes  2669     , first curve covers 75%, to 140 min
+  clf    from the other: bad becomes   351     , first curve covers 35%, to 61 min           | good becomes  2640     , first curve covers 75%, to 140 min
+  curve  from the other: bad becomes  2623 FLIP                                              | good becomes  1232 FLIP
+
+decoy  flips bad to good in 2 of 3, good to bad in 1 of 3; both ways in D01 -> not shown
+rt     flips bad to good in 2 of 3, good to bad in 1 of 3; both ways in A05 -> not shown
+cv     flips bad to good in 0 of 3, good to bad in 0 of 3; both ways in none -> not shown
+clf    flips bad to good in 0 of 3, good to bad in 0 of 3; both ways in none -> not shown
+curve  flips bad to good in 3 of 3, good to bad in 2 of 3; both ways in A05, E04 -> CAUSE

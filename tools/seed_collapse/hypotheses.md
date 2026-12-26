@@ -37,3 +37,24 @@ H3  The curve itself is enough: with the first curve of the good search the bad 
 H4  Mechanism: RANSAC looks for a STRAIGHT line, with the limit narrowed from 2.5 to 1.0, 0.5 and 0.3 min, but the true relation is bent. Only one straight stretch
     survives, and chance decides which. Test without searches, on the saved anchors: the same code with 200 rt seeds per anchor set. H4 holds if the covered
     share varies widely for one and the same anchor set, and if 2.5 min alone (no narrowing) covers more.
+
+## After the 30 swaps (q2_swaps.txt) and the 200-seed test (q2_ransac.txt), before any search or log of the parts below
+
+H2a (rt seed) and H2b (decoys) FAIL as written: each flips both ways in one run only (rt in A05, decoys in D01). H2c holds: folds and classifier flip nothing in 12 searches.
+H3 fails as written (all three), but the first curve passes the rule for a cause: bad to good in 3 of 3, good to bad in 2 of 3 (D01 falls from 2,625 to 1,947, not under the line).
+So the first curve is the cause, and decoys and rt seed produce it together: the decoys set which anchors enter, the rt seed which stretch RANSAC keeps.
+H4 holds for the narrowing (same anchors, 200 rt seeds: covered 21-57% in A05; without narrowing 78-99%), but the longer curve is not always right: in A05 and E04 seed 2
+it is still more than 20 min off for a tenth of the anchors. The anchors themselves are a second part there.
+
+H5  C02 and C04 (top 100k) and koth 200pg_rep1: the same stage breaks, i.e. in each run the bad seeds have the shorter first curve, and exchanging the first curve flips both ways.
+    Pairs: the worst and the best seed of each. Also the rt seed both ways (a decoy swap is the same pair of decoys and rt seed as the reverse rt swap, so it is left out). 12 searches.
+    200pg_rep1 has another protein count and gradient; there H5 may fail.
+H6  Question 4: the cut removes weak features, which match by chance. So p falls, more proteins pass the mass bootstrap, a larger share of the anchors lies on the true RT curve,
+    and RANSAC then keeps a longer stretch. Test: debug searches of D01, A05, E04 with the top 100k table, seeds 0-2 (9 searches), and the 200-seed test on their anchors.
+    H6 holds if p is lower, the on-curve share higher and 'early' (under 45% covered) rarer in all three runs. If only some of these move, say which.
+Q3  Warning number. Candidates, all from the log of a finished search and fixed now:
+    a RANSAC inliers; b inliers / anchors; c most proteins after any RT stage ('candidate .. confident'); d bootstrap proteins; e conf_mean - DECOY_mean of the classifier, best candidate;
+    f training peptides ('conf='), largest; g evidence-retention or broad recovery was needed; h c / final proteins.
+    Chosen on the searches of questions 1 and 2 (no cut and top 100k, not 200pg): the candidate with the best balanced accuracy, threshold in the middle of the gap or at the best split.
+    Then ONE check on the finished searches not used here: PXD030780 without a cut (21 other runs), with top 100k (20 other runs), the five PXD028735 runs (base, t100) and the short files.
+    Bad = under half of the best seed of that run and table. Reported: hits, misses, false alarms per set. A run in which every seed fails cannot be seen as bad by this rule: listed apart.
