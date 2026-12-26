@@ -20,3 +20,20 @@ H1  The first stage where bad differs from good is the first RT curve (RANSAC on
     Test: distance of the first curve from the run's reference curve (last stage of its best search), median over the anchors' predicted
     RT. H1 holds if each bad search is further off than every good search of the same run, while bootstrap size, mass shift, mass sigma
     and the share of anchor proteins that are in the best list do not order that way. If the anchors already do, the bootstrap is first.
+
+## After question 1 (q1_stages.txt, q1_first_curve.txt), before any search of question 2
+
+H0 holds: 17 of 17 searches byte-identical to the finished ones (4 with the old binary and 4 instead of 8 threads, 12 with debug output, 1 with it off).
+H1 as written holds in E04 and in A05 (median distance: bad 5.30 against 0.98 and 2.22; bad 14.15 and 2.95 against 2.03), and FAILS in D01
+(bad 1.72 against 1.73 and 2.02): D01 seeds 0 and 1 start from equally short curves and part only in the RT stages that follow.
+Bootstrap size, anchor count and the share of likely right anchor proteins do not order bad and good in any of the three runs.
+What the bad curves have in common, seen in the data: they end early (covered: 19, 34, 35 and 50% of the anchors; good 52-75%), and uno's curve is flat after its last knot.
+
+Pairs (bad, good): D01 (0, 2), A05 (1, 0), E04 (2, 0). Flip = the search changes side of the line 'half of the best seed of that run' (1,313; 1,248; 1,302).
+A part is a cause if it flips bad to good AND good to bad in at least two of the three runs.
+H2a rt seed: a cause. H2b decoys: a cause, because they decide which proteins and so which anchors enter. H2c cv and classifier seeds: no flip in any run;
+    by the code they act only after the RT stages.
+H3  The curve itself is enough: with the first curve of the good search the bad one becomes good, and the reverse, everything else unchanged (UNO_DIAG_CAL), in all three.
+H4  Mechanism: RANSAC looks for a STRAIGHT line, with the limit narrowed from 2.5 to 1.0, 0.5 and 0.3 min, but the true relation is bent. Only one straight stretch
+    survives, and chance decides which. Test without searches, on the saved anchors: the same code with 200 rt seeds per anchor set. H4 holds if the covered
+    share varies widely for one and the same anchor set, and if 2.5 min alone (no narrowing) covers more.
