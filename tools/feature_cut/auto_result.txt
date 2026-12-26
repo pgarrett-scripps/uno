@@ -1,0 +1,215 @@
+
+SET A: 5 units, choices base, t200, t100, t50; ratios to t100
+unit | target groups at uno's q <= 1%, then <= 5%, seeds 0 1 2 per cut | chosen with seed 0 1 2, R1, R2 | judged ratio own 1%, depth 2%, depth 5%: R1; R2
+  B_Sample_Alpha_01             | base 1304/1357/1409 t200 1673/1541/1616 t100 1648/1591/1674 t50 1511/1509/1540 ; base 1889/1934/1940 t200 2175/2172/2157 t100 2220/2125/2196 t50 1927/1933/1952 | t200 t100 t100 ; t100 t200 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  A_Sample_Beta_01              | base 1189/1060/1181 t200 1345/1504/1444 t100 1681/1527/1662 t50 1375/1477/1446 ; base 1746/1707/1850 t200 2094/2160/2084 t100 2183/2160/2135 t50 1871/1870/1794 | t100 t100 t100 ; t100 t200 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  B_Sample_Beta_01              | base 1302/1246/1227 t200 1405/1496/1600 t100 1641/1569/1603 t50 1444/1361/1472 ; base 1899/1826/1824 t200 2140/2141/2061 t100 2236/2094/2110 t50 1829/1802/1836 | t100 t100 t100 ; t100 t200 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  A_Sample_Gamma_01             | base 971/1324/1245 t200 1337/1481/1407 t100 1506/1453/1621 t50 1386/1400/1478 ; base 1671/1857/1783 t200 1856/2044/1944 t100 2067/2025/2027 t50 1806/1770/1776 | t100 t200 t100 ; t100 t200 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  B_Sample_Gamma_01             | base 1321/1247/1231 t200 1516/1516/1412 t100 1610/1668/1580 t50 1463/1463/1521 ; base 1789/1683/1924 t200 2149/2156/2044 t100 2089/2171/2216 t50 1805/1830/1854 | t100 t100 t100 ; t200 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  how often chosen (units x 3 seeds); units where the three seeds agree
+    R1: base 0, t200 2, t100 13, t50 0; agree 3 of 5
+    R2: base 0, t200 5, t100 10, t50 0; agree 0 of 5
+  policy: median over units (lowest unit) for own 1%, depth 2%, depth 5% | pooled own-1% estimate per reported seed; median
+    R1               1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 1.408% 1.071% 1.048%; 1.071%
+    R1 same seed     1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 1.518% 1.178% 1.210%; 1.210%
+    R2               1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 1.408% 1.126% 1.207%; 1.207%
+    R2 same seed     1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 1.386% 1.241% 1.210%; 1.241%
+    always base      0.779 (0.707)  0.861 (0.819)  0.874 (0.815) | 0.708% 1.234% 1.174%; 1.174%
+    always t100      1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 1.408% 1.143% 1.210%; 1.210%
+    ceiling          1.000 (0.969)  1.000 (1.000)  1.000 (1.000) | 1.408% 1.201% 1.371%; 1.371%
+    random           0.904 (0.862)  0.935 (0.893)  0.929 (0.884) | 1.097% 1.187% 1.258%; 1.187%
+    base, next seed  0.782 (0.715)  0.872 (0.826)  0.888 (0.801) | 1.234% 1.174% 0.708%; 1.174%
+
+SET B: 36 units, choices base, t100; ratios to base
+unit | target groups at uno's q <= 1%, then <= 5%, seeds 0 1 2 per cut | chosen with seed 0 1 2, R1, R2 | judged ratio own 1%, depth 2%, depth 5%: R1; R2
+  biosaur2 faims_LUM2_05433_VG  | base 1977/2040/2110 t100 1575/1604/1742 ; base 2607/2553/2626 t100 2116/2062/2165 | base base base ; base base base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  biosaur2 hela5min_09734       | base 844/948/918 t100 858/908/884 ; base 1101/1156/1180 t100 1090/1149/1125 | t100 base base ; base base base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  biosaur2 hela5min_09746       | base 921/919/939 t100 917/923/909 ; base 1209/1183/1261 t100 1183/1157/1137 | base t100 base ; base base base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  biosaur2 hela5min_09766       | base 857/805/832 t100 811/819/859 ; base 1161/1088/1167 t100 1102/1101/1091 | base t100 t100 ; base t100 base | 1.000 1.000 1.015 ; 1.000 1.000 1.000
+  biosaur2 hela5min_09778       | base 1250/1329/1259 t100 1235/1251/1249 ; base 1669/1659/1632 t100 1539/1574/1575 | base base base ; base base base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  biosaur2 hela5min_09950       | base 1328/1346/1406 t100 1155/1376/1266 ; base 1742/1744/1808 t100 1627/1671/1606 | base t100 base ; base base base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  biosaur2 astral_100ng_rep2    | base 808/624/558 t100 805/851/747 ; base 1605/1515/1598 t100 1733/1692/1665 | base t100 t100 ; t100 t100 t100 | 1.000 1.000 1.011 ; 1.337 1.170 1.108
+  biosaur2 astral_100ng_rep3    | base 831/611/839 t100 1004/902/867 ; base 1547/1491/1641 t100 1755/1669/1861 | t100 t100 t100 ; t100 t100 t100 | 1.211 1.007 1.079 ; 1.211 1.007 1.079
+  biosaur2 astral_100ng_rep4    | base 764/715/765 t100 1005/558/1027 ; base 1540/1660/1588 t100 1672/1660/1583 | t100 base t100 ; t100 base base | 1.000 1.000 1.023 ; 1.000 1.000 1.000
+  biosaur2 astral_10ng_rep1     | base 704/760/901 t100 1030/906/1227 ; base 1488/1635/1673 t100 1654/1726/1937 | t100 t100 t100 ; t100 t100 t100 | 1.361 0.904 1.021 ; 1.361 0.904 1.021
+  biosaur2 astral_10ng_rep4     | base 735/728/527 t100 925/817/962 ; base 1445/1415/1471 t100 1508/1510/1509 | t100 t100 t100 ; t100 t100 t100 | 1.256 0.949 1.067 ; 1.256 0.949 1.067
+  biosaur2 astral_10ng_rep6     | base 583/605/849 t100 702/940/921 ; base 1132/1443/1343 t100 1518/1563/1460 | t100 t100 t100 ; t100 t100 t100 | 1.204 1.101 1.104 ; 1.204 1.101 1.104
+  biosaur2 astral_1ng_rep1      | base 655/819/745 t100 937/954/784 ; base 1335/1294/1373 t100 1443/1410/1498 | t100 t100 t100 ; t100 t100 t100 | 1.167 1.331 1.179 ; 1.167 1.331 1.179
+  biosaur2 astral_1ng_rep2      | base 411/352/752 t100 735/707/838 ; base 1361/1266/1455 t100 1381/1303/1384 | t100 t100 t100 ; t100 t100 base | 1.788 1.066 1.003 ; 1.119 1.000 1.000
+  biosaur2 astral_1ng_rep4      | base 445/458/353 t100 271/213/549 ; base 949/1205/892 t100 1089/1042/1047 | base base t100 ; t100 base t100 | 1.000 1.000 1.000 ; 0.609 1.000 1.000
+  biosaur2 astral_200pg_rep1    | base 311/237/144 t100 307/102/117 ; base 778/571/663 t100 806/184/727 | base base base ; t100 base t100 | 1.000 1.000 1.000 ; 0.990 0.882 1.000
+  biosaur2 astral_200pg_rep2    | base 252/500/510 t100 253/506/437 ; base 927/978/982 t100 819/802/848 | t100 t100 base ; base base base | 1.000 1.000 0.967 ; 1.000 1.000 1.000
+  biosaur2 astral_200pg_rep3    | base 283/127/346 t100 439/453/444 ; base 790/344/694 t100 894/887/864 | t100 t100 t100 ; t100 t100 t100 | 1.548 1.444 1.417 ; 1.548 1.444 1.417
+  koth faims_LUM2_05433_VG      | base 2107/2040/1882 t100 1944/1905/1824 ; base 2548/2680/2572 t100 2474/2520/2436 | base base base ; base base base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  koth hela5min_09734           | base 1004/1022/1015 t100 975/1026/1030 ; base 1289/1308/1366 t100 1311/1281/1321 | base t100 t100 ; t100 base base | 1.000 1.000 1.023 ; 1.000 1.000 1.000
+  koth hela5min_09746           | base 1117/1066/1021 t100 1086/1057/1049 ; base 1335/1367/1325 t100 1354/1396/1362 | base base t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 0.991 0.995 0.993
+  koth hela5min_09766           | base 938/966/896 t100 914/987/967 ; base 1289/1260/1209 t100 1226/1199/1204 | base t100 t100 ; base base base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  koth hela5min_09778           | base 1433/1454/1466 t100 1440/1519/1354 ; base 1782/1835/1749 t100 1735/1731/1790 | t100 t100 base ; base base t100 | 1.000 1.036 1.000 ; 1.000 1.000 1.000
+  koth hela5min_09950           | base 1390/1429/1378 t100 1343/1444/1351 ; base 1753/1767/1805 t100 1700/1811/1776 | base t100 base ; base t100 base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  koth astral_100ng_rep2        | base 704/942/769 t100 814/819/675 ; base 1545/1702/1623 t100 1772/1684/1684 | t100 base base ; t100 base t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  koth astral_100ng_rep3        | base 942/950/1015 t100 1043/1058/878 ; base 1822/1624/1902 t100 1782/1814/1882 | t100 t100 base ; base t100 base | 1.000 1.000 1.061 ; 1.000 1.000 1.000
+  koth astral_100ng_rep4        | base 717/836/782 t100 865/672/812 ; base 1536/1557/1527 t100 1506/1434/1653 | t100 base t100 ; base base t100 | 1.000 1.000 0.925 ; 1.000 1.000 1.000
+  koth astral_10ng_rep1         | base 1046/1054/1131 t100 995/943/1020 ; base 1774/1905/1834 t100 1772/1886/1883 | base base base ; base base t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  koth astral_10ng_rep4         | base 710/726/633 t100 851/863/937 ; base 1389/1500/1336 t100 1702/1627/1654 | t100 t100 t100 ; t100 t100 t100 | 1.196 0.895 1.020 ; 1.196 0.895 1.020
+  koth astral_10ng_rep6         | base 504/713/730 t100 731/705/709 ; base 1466/1408/1493 t100 1453/1562/1597 | t100 base base ; base t100 t100 | 1.000 1.000 1.000 ; 1.000 1.140 1.000
+  koth astral_1ng_rep1          | base 579/1049/858 t100 416/1080/927 ; base 1131/1578/1571 t100 1226/1600/1583 | base t100 t100 ; t100 t100 t100 | 1.000 0.960 1.000 ; 1.029 0.953 1.001
+  koth astral_1ng_rep2          | base 502/416/775 t100 506/544/510 ; base 1201/1405/1448 t100 1380/1334/1485 | t100 t100 base ; t100 base t100 | 1.000 1.000 0.999 ; 1.008 1.063 1.000
+  koth astral_1ng_rep4          | base 415/339/560 t100 577/306/546 ; base 1181/1135/1190 t100 1217/1204/1270 | t100 base base ; t100 t100 t100 | 1.000 1.000 1.000 ; 0.982 1.079 1.051
+  koth astral_200pg_rep1        | base 0/247/246 t100 547/178/214 ; base 0/720/750 t100 1068/393/832 | t100 base base ; t100 base t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  koth astral_200pg_rep2        | base 527/431/358 t100 389/236/114 ; base 1031/910/1063 t100 921/969/166 | base base base ; base t100 base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  koth astral_200pg_rep3        | base 231/228/238 t100 544/503/452 ; base 871/995/963 t100 963/1007/921 | t100 t100 t100 ; t100 t100 base | 2.193 0.848 1.011 ; 1.887 1.000 1.000
+  how often chosen (units x 3 seeds); units where the three seeds agree
+    R1: base 49, t100 59; agree 15 of 36
+    R2: base 50, t100 58; agree 19 of 36
+  policy: median over units (lowest unit) for own 1% human, depth 2%, depth 5% | pooled own-1% estimate per reported seed; median
+    R1               1.000 (1.000)  1.000 (0.848)  1.000 (0.925) | 0.643% 0.787% 0.743%; 0.743%
+    R1 same seed     1.005 (1.000)  1.000 (0.848)  1.000 (0.929) | 0.705% 0.859% 0.786%; 0.786%
+    R2               1.000 (0.609)  1.000 (0.882)  1.000 (0.993) | 0.682% 0.811% 0.683%; 0.683%
+    R2 same seed     1.000 (0.982)  1.000 (0.895)  1.000 (0.993) | 0.693% 0.777% 0.744%; 0.744%
+    always base      1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 0.556% 0.709% 0.738%; 0.709%
+    always t100      1.005 (0.548)  0.992 (0.632)  1.007 (0.784) | 0.672% 0.847% 0.809%; 0.809%
+    ceiling          1.000 (0.990)  1.000 (0.848)  1.007 (1.000) | 0.645% 0.755% 0.751%; 0.751%
+    random           1.002 (0.774)  0.996 (0.816)  1.003 (0.892) | 0.616% 0.779% 0.774%; 0.774%
+    base, next seed  0.991 (0.761)  0.999 (0.833)  1.000 (0.927) | 0.709% 0.738% 0.556%; 0.709%
+  depth at 2% / 5% per load group, median of units: DirectMS1, 100ng, 10ng, 1ng, 200pg
+    R1               1.000/1.000  1.000/1.017  0.974/1.020  1.000/1.000  1.000/1.000
+    R1 same seed     1.000/1.000  1.003/1.000  0.974/1.020  1.031/1.000  1.000/1.000
+    R2               1.000/1.000  1.000/1.000  0.974/1.020  1.031/1.001  1.000/1.000
+    R2 same seed     1.000/1.000  1.000/1.000  0.974/1.020  1.007/1.016  1.000/1.000
+    always base      1.000/1.000  1.000/1.000  1.000/1.000  1.000/1.000  1.000/1.000
+    always t100      0.969/0.973  0.978/1.042  0.965/1.020  1.064/1.016  0.950/0.991
+    ceiling          1.000/1.000  1.000/1.042  0.974/1.020  1.001/1.016  1.000/1.006
+    random           0.984/0.987  0.989/1.021  0.982/1.010  1.032/1.008  0.975/0.995
+    base, next seed  0.999/1.000  0.985/1.023  1.020/1.016  1.018/0.957  0.980/1.011
+  FAIMS file, depth at 2% / 5%: biosaur2, koth
+    R1               1.000/1.000  1.000/1.000
+    R1 same seed     1.000/1.000  1.000/1.000
+    R2               1.000/1.000  1.000/1.000
+    R2 same seed     1.000/1.000  1.000/1.000
+    always base      1.000/1.000  1.000/1.000
+    always t100      0.829/0.829  0.949/0.929
+    ceiling          1.000/1.000  1.000/1.000
+    random           0.915/0.915  0.975/0.964
+    base, next seed  1.020/0.991  0.999/1.000
+
+SET C: 25 units, choices base, t100; ratios to t100
+unit | target groups at uno's q <= 1%, then <= 5%, seeds 0 1 2 per cut | chosen with seed 0 1 2, R1, R2 | judged ratio own 1%, depth 2%, depth 5%: R1; R2
+  TechAE_A01                    | base 366/1224/2242 t100 2553/2455/2558 ; base 812/2050/3236 t100 3256/3227/3325 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_A02                    | base 1675/1363/1678 t100 2357/2364/2334 ; base 2446/2194/2390 t100 3091/3060/3034 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_A03                    | base 433/1268/301 t100 2142/2030/2171 ; base 830/1964/666 t100 2843/2696/2962 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_A04                    | base 340/988/1662 t100 2358/2370/2509 ; base 568/1732/2522 t100 3237/3131/3127 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_A05                    | base 2495/128/1047 t100 2392/2428/2437 ; base 3547/350/1663 t100 3073/3053/3076 | base t100 t100 ; base t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_B01                    | base 1021/1237/0 t100 2464/2445/2524 ; base 1655/1978/0 t100 3240/3265/3221 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_B02                    | base 1907/1260/1952 t100 2197/2072/2078 ; base 2946/2128/3013 t100 2960/2943/2930 | t100 t100 t100 ; t100 t100 base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_B03                    | base 1751/1578/1012 t100 2029/2106/2207 ; base 2546/2356/1854 t100 2940/2954/2830 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_B04                    | base 2850/2805/2985 t100 2624/2583/2509 ; base 3848/3784/3830 t100 3280/3309/3274 | base base base ; base base base | 1.086 1.072 1.149 ; 1.086 1.072 1.149
+  TechAE_B05                    | base 0/0/955 t100 2044/1988/1966 ; base 0/0/1776 t100 2632/2686/2691 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_C01                    | base 1821/1334/1515 t100 2222/2299/2437 ; base 2606/2248/2312 t100 3113/3133/3155 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_C02                    | base 0/476/0 t100 863/402/1816 ; base 0/1002/0 t100 1332/546/2534 | t100 base t100 ; t100 base t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_C03                    | base 311/978/1942 t100 2178/2328/2105 ; base 1108/1591/2830 t100 2955/2957/2940 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_C04                    | base 348/429/379 t100 1851/532/1648 ; base 801/930/1316 t100 2688/885/2512 | t100 t100 t100 ; t100 base t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_C05                    | base 1972/2020/2053 t100 2137/2275/2256 ; base 3135/2957/3000 t100 2908/2911/2813 | t100 t100 t100 ; base base base | 1.000 1.000 1.000 ; 0.910 0.932 1.013
+  TechAE_D01                    | base 903/2146/2625 t100 2211/2432/2277 ; base 1686/3339/3436 t100 3134/3116/3041 | t100 t100 base ; t100 base base | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_D02                    | base 0/0/0 t100 1795/1847/1852 ; base 0/0/0 t100 2576/2606/2658 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_D03                    | base 1675/315/652 t100 2058/2060/2145 ; base 2612/901/1445 t100 2852/2817/2833 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_D04                    | base 769/419/554 t100 2344/2476/2378 ; base 1432/1002/1189 t100 3201/3262/3189 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_D05                    | base 2482/2067/2207 t100 2540/2509/2397 ; base 3580/3026/3245 t100 3362/3355/3289 | t100 t100 t100 ; base t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_E01                    | base 268/2086/326 t100 2477/2430/2314 ; base 930/3016/541 t100 3321/3260/3201 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_E02                    | base 0/615/1530 t100 1872/2026/2052 ; base 0/1244/2413 t100 2752/2747/2832 | t100 t100 t100 ; t100 t100 t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_E03                    | base 2061/2319/1742 t100 2324/2420/2329 ; base 2862/3382/2633 t100 3168/3222/3137 | t100 t100 t100 ; t100 base t100 | 1.000 1.000 1.000 ; 1.000 1.000 1.000
+  TechAE_E04                    | base 2603/2103/173 t100 2505/2418/2465 ; base 3601/3262/722 t100 3302/3191/3334 | base t100 t100 ; base base t100 | 1.000 1.000 1.000 ; 0.870 0.914 0.986
+  TechAE_E05                    | base 2561/2424/2880 t100 2514/2708/2730 ; base 3544/3481/3749 t100 3381/3391/3483 | base t100 base ; base base base | 1.000 1.000 1.000 ; 1.019 1.009 1.062
+  how often chosen (units x 3 seeds); units where the three seeds agree
+    R1: base 9, t100 66; agree 20 of 25
+    R2: base 19, t100 56; agree 17 of 25
+  policy: median over units (lowest unit) for own 1%, depth 2%, depth 5% | pooled own-1% estimate per reported seed; median
+    R1               1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 0.997% 0.983% 0.988%; 0.988%
+    R1 same seed     1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 0.987% 1.003% 0.985%; 0.987%
+    R2               1.000 (0.870)  1.000 (0.914)  1.000 (0.986) | 1.029% 0.967% 0.960%; 0.967%
+    R2 same seed     1.000 (0.910)  1.000 (0.932)  1.000 (1.000) | 1.013% 0.976% 0.986%; 0.986%
+    always base      0.430 (0.000)  0.548 (0.000)  0.571 (0.000) | 1.066% 1.023% 0.969%; 1.023%
+    always t100      1.000 (1.000)  1.000 (1.000)  1.000 (1.000) | 0.962% 0.929% 0.975%; 0.962%
+    ceiling          1.000 (0.923)  1.000 (0.999)  1.000 (1.000) | 1.018% 0.991% 0.980%; 0.991%
+    random           0.715 (0.500)  0.774 (0.500)  0.785 (0.500) | 0.999% 0.964% 0.973%; 0.973%
+    base, next seed  0.449 (0.000)  0.518 (0.000)  0.550 (0.000) | 1.023% 0.969% 1.066%; 1.023%
+
+A_Sample_Alpha_01, shown only, seed 0 for choice and report: base own 1% 1346, own 5% 1987, depth 2% 1553, 5% 2054; t100 own 1% 1621, own 5% 2081, depth 2% 1784, 5% 2047; chosen: R1 t100, R2 t100
+
+ZERO CASES: lists with 0 target groups; reference values of 0 (ratio = reported / 1; 0 / 0 = 1)
+  B koth astral_200pg_rep1 base seed 0: 0 groups at uno's q <= 1%
+  B koth astral_200pg_rep1 base seed 0: 0 groups at uno's q <= 5%
+  C TechAE_B01 base seed 2: 0 groups at uno's q <= 1%
+  C TechAE_B01 base seed 2: 0 groups at uno's q <= 5%
+  C TechAE_B05 base seed 0: 0 groups at uno's q <= 1%
+  C TechAE_B05 base seed 0: 0 groups at uno's q <= 5%
+  C TechAE_B05 base seed 1: 0 groups at uno's q <= 1%
+  C TechAE_B05 base seed 1: 0 groups at uno's q <= 5%
+  C TechAE_C02 base seed 0: 0 groups at uno's q <= 1%
+  C TechAE_C02 base seed 0: 0 groups at uno's q <= 5%
+  C TechAE_C02 base seed 2: 0 groups at uno's q <= 1%
+  C TechAE_C02 base seed 2: 0 groups at uno's q <= 5%
+  C TechAE_D02 base seed 0: 0 groups at uno's q <= 1%
+  C TechAE_D02 base seed 0: 0 groups at uno's q <= 5%
+  C TechAE_D02 base seed 1: 0 groups at uno's q <= 1%
+  C TechAE_D02 base seed 1: 0 groups at uno's q <= 5%
+  C TechAE_D02 base seed 2: 0 groups at uno's q <= 1%
+  C TechAE_D02 base seed 2: 0 groups at uno's q <= 5%
+  C TechAE_E02 base seed 0: 0 groups at uno's q <= 1%
+  C TechAE_E02 base seed 0: 0 groups at uno's q <= 5%
+  B koth astral_200pg_rep1 reference base seed 0: own 1% is 0
+  B koth astral_200pg_rep1 reference base seed 0: depth 2% is 0
+  B koth astral_200pg_rep1 reference base seed 0: depth 5% is 0
+
+MARKS (chosen with seed s, reported with seed s+1)
+  R1 1 pass  A own 1% to t100: 1.00000 (at least 0.97000)
+  R1 1 pass  C own 1% to t100: 1.00000 (at least 0.97000)
+  R1 1 pass  A depth 5% to t100: 1.00000 (at least 0.97000)
+  R1 1 pass  C depth 5% to t100: 1.00000 (at least 0.97000)
+  R1 2 pass  B depth 2% to base, all units: 1.00000 (at least 0.98000)
+  R1 2 pass  B depth 5% to base, all units: 1.00000 (at least 0.98000)
+  R1 2 pass  B depth 5% to base, load DirectMS1: 1.00000 (at least 0.95000)
+  R1 2 pass  B depth 5% to base, load 100ng: 1.01721 (at least 0.95000)
+  R1 2 pass  B depth 5% to base, load 10ng: 1.02010 (at least 0.95000)
+  R1 2 pass  B depth 5% to base, load 1ng: 1.00000 (at least 0.95000)
+  R1 2 pass  B depth 5% to base, load 200pg: 1.00000 (at least 0.95000)
+  R1 3 pass  FAIMS biosaur2 depth 2% to base: 1.00000 (at least 0.95000)
+  R1 3 pass  FAIMS biosaur2 depth 5% to base: 1.00000 (at least 0.95000)
+  R1 3 pass  FAIMS koth depth 2% to base: 1.00000 (at least 0.95000)
+  R1 3 pass  FAIMS koth depth 5% to base: 1.00000 (at least 0.95000)
+  R1 4 pass  A pooled own-1% estimate: 0.01071 (at most 0.01500)
+  R1 4 pass  C pooled own-1% estimate: 0.00988 (at most 0.01500)
+  R1 4 pass  B pooled own-1% estimate: 0.00743 (at most 0.00780)
+  R1 5 pass  A own 1%, units of 5 with a ratio of at least 0.90: 5.00000 (at least 4.00000)
+  R1 5 pass  A depth 5%, units of 5 with a ratio of at least 0.90: 5.00000 (at least 4.00000)
+  R1 5 pass  C own 1%, units of 25 with a ratio of at least 0.90: 25.00000 (at least 20.00000)
+  R1 5 pass  C depth 5%, units of 25 with a ratio of at least 0.90: 25.00000 (at least 20.00000)
+  R1 5 pass  B depth 5%, units of 36 with a ratio of at least 0.90: 36.00000 (at least 29.00000)
+  R1: mark 1 pass, mark 2 pass, mark 3 pass, mark 4 pass, mark 5 pass -> PASS
+
+  R2 1 pass  A own 1% to t100: 1.00000 (at least 0.97000)
+  R2 1 pass  C own 1% to t100: 1.00000 (at least 0.97000)
+  R2 1 pass  A depth 5% to t100: 1.00000 (at least 0.97000)
+  R2 1 pass  C depth 5% to t100: 1.00000 (at least 0.97000)
+  R2 2 pass  B depth 2% to base, all units: 1.00000 (at least 0.98000)
+  R2 2 pass  B depth 5% to base, all units: 1.00000 (at least 0.98000)
+  R2 2 pass  B depth 5% to base, load DirectMS1: 1.00000 (at least 0.95000)
+  R2 2 pass  B depth 5% to base, load 100ng: 1.00000 (at least 0.95000)
+  R2 2 pass  B depth 5% to base, load 10ng: 1.02010 (at least 0.95000)
+  R2 2 pass  B depth 5% to base, load 1ng: 1.00063 (at least 0.95000)
+  R2 2 pass  B depth 5% to base, load 200pg: 1.00000 (at least 0.95000)
+  R2 3 pass  FAIMS biosaur2 depth 2% to base: 1.00000 (at least 0.95000)
+  R2 3 pass  FAIMS biosaur2 depth 5% to base: 1.00000 (at least 0.95000)
+  R2 3 pass  FAIMS koth depth 2% to base: 1.00000 (at least 0.95000)
+  R2 3 pass  FAIMS koth depth 5% to base: 1.00000 (at least 0.95000)
+  R2 4 pass  A pooled own-1% estimate: 0.01207 (at most 0.01500)
+  R2 4 pass  C pooled own-1% estimate: 0.00967 (at most 0.01500)
+  R2 4 pass  B pooled own-1% estimate: 0.00683 (at most 0.00780)
+  R2 5 pass  A own 1%, units of 5 with a ratio of at least 0.90: 5.00000 (at least 4.00000)
+  R2 5 pass  A depth 5%, units of 5 with a ratio of at least 0.90: 5.00000 (at least 4.00000)
+  R2 5 pass  C own 1%, units of 25 with a ratio of at least 0.90: 24.00000 (at least 20.00000)
+  R2 5 pass  C depth 5%, units of 25 with a ratio of at least 0.90: 25.00000 (at least 20.00000)
+  R2 5 pass  B depth 5%, units of 36 with a ratio of at least 0.90: 36.00000 (at least 29.00000)
+  R2: mark 1 pass, mark 2 pass, mark 3 pass, mark 4 pass, mark 5 pass -> PASS
+
+both pass; own-1% ratio on C 1.0000, 1.0000
+VERDICT: PASS, R1
