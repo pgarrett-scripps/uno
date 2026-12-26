@@ -1,0 +1,91 @@
+set, policy: searches; ratio to the reference (A, C: t100, B: base) in own 1% and depth 5%: median, lowest, how many under 0.90, under 0.50
+  A R1             15 | own 1% 1.000, 0.868, 1, 0 | depth 5% 1.000, 0.937, 0, 0
+  A R1 same seed   15 | own 1% 1.000, 1.000, 0, 0 | depth 5% 1.000, 0.946, 0, 0
+  A R2             15 | own 1% 1.000, 0.868, 2, 0 | depth 5% 1.000, 0.902, 0, 0
+  A R2 same seed   15 | own 1% 1.000, 0.942, 0, 0 | depth 5% 1.000, 0.984, 0, 0
+  A always base    15 | own 1% 0.779, 0.645, 14, 0 | depth 5% 0.867, 0.780, 10, 0
+  A always t100    15 | own 1% 1.000, 1.000, 0, 0 | depth 5% 1.000, 1.000, 0, 0
+  B R1            108 | own 1% 1.000, 0.609, 9, 0 | depth 5% 1.000, 0.101, 3, 1
+  B R1 same seed  108 | own 1% 1.009, 1.000, 0, 0 | depth 5% 1.000, 0.897, 2, 0
+  B R2            108 | own 1% 1.000, 0.318, 9, 3 | depth 5% 1.000, 0.101, 4, 3
+  B R2 same seed  108 | own 1% 1.000, 0.548, 7, 0 | depth 5% 1.000, 0.889, 1, 0
+  B always base   108 | own 1% 1.000, 1.000, 0, 0 | depth 5% 1.000, 1.000, 0, 0
+  B always t100   108 | own 1% 1.009, 0.318, 22, 3 | depth 5% 1.000, 0.101, 14, 3
+  C R1             75 | own 1% 1.000, 0.000, 5, 3 | depth 5% 1.000, 0.000, 3, 2
+  C R1 same seed   75 | own 1% 1.000, 1.000, 0, 0 | depth 5% 1.000, 1.000, 0, 0
+  C R2             75 | own 1% 1.000, 0.000, 11, 5 | depth 5% 1.000, 0.000, 7, 4
+  C R2 same seed   75 | own 1% 1.000, 0.806, 5, 0 | depth 5% 1.000, 0.853, 1, 0
+  C always base    75 | own 1% 0.608, 0.000, 59, 34 | depth 5% 0.733, 0.000, 49, 27
+  C always t100    75 | own 1% 1.000, 1.000, 0, 0 | depth 5% 1.000, 1.000, 0, 0
+
+searches under 0.90: set, policy, measure, unit, reported seed, cut reported, its value, the reference's, ratio
+  A | R1 | n1 | A_Sample_Gamma_01 | 2 | t200 | 1407 | 1621 | 0.868
+  A | R2 | n1 | A_Sample_Beta_01 | 2 | t200 | 1444 | 1662 | 0.869
+  A | R2 | n1 | A_Sample_Gamma_01 | 2 | t200 | 1407 | 1621 | 0.868
+  B | R1 | n1 | biosaur2 astral_100ng_rep4 | 1 | t100 | 558 | 713 | 0.783
+  B | R1 | n1 | biosaur2 astral_1ng_rep4 | 0 | t100 | 271 | 445 | 0.609
+  B | R1 | n1 | biosaur2 astral_200pg_rep2 | 2 | t100 | 437 | 510 | 0.857
+  B | R1 | n1 | koth astral_100ng_rep2 | 1 | t100 | 819 | 942 | 0.869
+  B | R1 | n1 | koth astral_100ng_rep3 | 2 | t100 | 878 | 1013 | 0.867
+  B | R1 | n1 | koth astral_100ng_rep4 | 1 | t100 | 672 | 836 | 0.804
+  B | R1 | n1 | koth astral_1ng_rep1 | 0 | t100 | 416 | 579 | 0.718
+  B | R1 | n1 | koth astral_1ng_rep2 | 2 | t100 | 510 | 775 | 0.658
+  B | R1 | n1 | koth astral_200pg_rep1 | 1 | t100 | 175 | 247 | 0.709
+  B | R1 | d5 | biosaur2 hela5min_09950 | 2 | t100 | 1575 | 1796 | 0.877
+  B | R1 | d5 | biosaur2 astral_200pg_rep2 | 2 | t100 | 1041 | 1338 | 0.778
+  B | R1 | d5 | koth astral_200pg_rep1 | 1 | t100 | 118 | 1167 | 0.101
+  B | R1 same seed | d5 | biosaur2 hela5min_09746 | 1 | t100 | 1102 | 1229 | 0.897
+  B | R1 same seed | d5 | biosaur2 hela5min_09950 | 1 | t100 | 1620 | 1803 | 0.899
+  B | R2 | n1 | biosaur2 astral_100ng_rep4 | 1 | t100 | 558 | 713 | 0.783
+  B | R2 | n1 | biosaur2 astral_1ng_rep4 | 0 | t100 | 271 | 445 | 0.609
+  B | R2 | n1 | biosaur2 astral_1ng_rep4 | 1 | t100 | 213 | 457 | 0.466
+  B | R2 | n1 | biosaur2 astral_200pg_rep1 | 1 | t100 | 101 | 236 | 0.428
+  B | R2 | n1 | koth astral_100ng_rep2 | 1 | t100 | 819 | 942 | 0.869
+  B | R2 | n1 | koth astral_100ng_rep3 | 2 | t100 | 878 | 1013 | 0.867
+  B | R2 | n1 | koth astral_1ng_rep1 | 0 | t100 | 416 | 579 | 0.718
+  B | R2 | n1 | koth astral_200pg_rep1 | 1 | t100 | 175 | 247 | 0.709
+  B | R2 | n1 | koth astral_200pg_rep2 | 2 | t100 | 114 | 358 | 0.318
+  B | R2 | d5 | biosaur2 astral_200pg_rep1 | 1 | t100 | 278 | 890 | 0.312
+  B | R2 | d5 | koth astral_10ng_rep6 | 2 | t100 | 1761 | 1980 | 0.889
+  B | R2 | d5 | koth astral_200pg_rep1 | 1 | t100 | 118 | 1167 | 0.101
+  B | R2 | d5 | koth astral_200pg_rep2 | 2 | t100 | 351 | 1363 | 0.258
+  B | R2 same seed | n1 | biosaur2 astral_1ng_rep4 | 0 | t100 | 271 | 445 | 0.609
+  B | R2 same seed | n1 | biosaur2 astral_200pg_rep1 | 2 | t100 | 117 | 144 | 0.812
+  B | R2 same seed | n1 | koth astral_100ng_rep2 | 2 | t100 | 675 | 769 | 0.878
+  B | R2 same seed | n1 | koth astral_1ng_rep1 | 0 | t100 | 416 | 579 | 0.718
+  B | R2 same seed | n1 | koth astral_1ng_rep2 | 2 | t100 | 510 | 775 | 0.658
+  B | R2 same seed | n1 | koth astral_200pg_rep1 | 2 | t100 | 212 | 244 | 0.869
+  B | R2 same seed | n1 | koth astral_200pg_rep2 | 1 | t100 | 236 | 431 | 0.548
+  B | R2 same seed | d5 | koth astral_10ng_rep6 | 2 | t100 | 1761 | 1980 | 0.889
+  C | R1 | n1 | TechAE_A05 | 1 | base | 128 | 2428 | 0.053
+  C | R1 | n1 | TechAE_C02 | 2 | base | 0 | 1816 | 0.000
+  C | R1 | n1 | TechAE_D01 | 0 | base | 903 | 2211 | 0.408
+  C | R1 | n1 | TechAE_E04 | 1 | base | 2103 | 2418 | 0.870
+  C | R1 | n1 | TechAE_E05 | 1 | base | 2424 | 2708 | 0.895
+  C | R1 | d5 | TechAE_A05 | 1 | base | 265 | 3156 | 0.084
+  C | R1 | d5 | TechAE_C02 | 2 | base | 0 | 2549 | 0.000
+  C | R1 | d5 | TechAE_D01 | 0 | base | 1627 | 3247 | 0.501
+  C | R2 | n1 | TechAE_A05 | 1 | base | 128 | 2428 | 0.053
+  C | R2 | n1 | TechAE_B02 | 0 | base | 1907 | 2197 | 0.868
+  C | R2 | n1 | TechAE_C02 | 2 | base | 0 | 1816 | 0.000
+  C | R2 | n1 | TechAE_C04 | 2 | base | 379 | 1648 | 0.230
+  C | R2 | n1 | TechAE_C05 | 1 | base | 2020 | 2275 | 0.888
+  C | R2 | n1 | TechAE_D01 | 0 | base | 903 | 2211 | 0.408
+  C | R2 | n1 | TechAE_D05 | 1 | base | 2067 | 2509 | 0.824
+  C | R2 | n1 | TechAE_E03 | 2 | base | 1742 | 2329 | 0.748
+  C | R2 | n1 | TechAE_E04 | 1 | base | 2103 | 2418 | 0.870
+  C | R2 | n1 | TechAE_E04 | 2 | base | 173 | 2465 | 0.070
+  C | R2 | n1 | TechAE_E05 | 1 | base | 2424 | 2708 | 0.895
+  C | R2 | d5 | TechAE_A05 | 1 | base | 265 | 3156 | 0.084
+  C | R2 | d5 | TechAE_C02 | 2 | base | 0 | 2549 | 0.000
+  C | R2 | d5 | TechAE_C04 | 2 | base | 1318 | 2675 | 0.493
+  C | R2 | d5 | TechAE_D01 | 0 | base | 1627 | 3247 | 0.501
+  C | R2 | d5 | TechAE_D05 | 1 | base | 2929 | 3318 | 0.883
+  C | R2 | d5 | TechAE_E03 | 2 | base | 2526 | 3084 | 0.819
+  C | R2 | d5 | TechAE_E04 | 2 | base | 641 | 3278 | 0.196
+  C | R2 same seed | n1 | TechAE_C04 | 1 | base | 429 | 532 | 0.806
+  C | R2 same seed | n1 | TechAE_C05 | 1 | base | 2020 | 2275 | 0.888
+  C | R2 same seed | n1 | TechAE_D01 | 1 | base | 2146 | 2432 | 0.882
+  C | R2 same seed | n1 | TechAE_E04 | 1 | base | 2103 | 2418 | 0.870
+  C | R2 same seed | n1 | TechAE_E05 | 1 | base | 2424 | 2708 | 0.895
+  C | R2 same seed | d5 | TechAE_C04 | 1 | base | 743 | 871 | 0.853
