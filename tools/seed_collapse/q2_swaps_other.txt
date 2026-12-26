@@ -1,0 +1,12 @@
+C02: bad seed 1 402, good seed 2 1816, line 908
+  rt     from the other: bad becomes  1750 FLIP, first curve covers 40%, to 55 min           | good becomes  1414     , first curve covers 46%, to 74 min
+  curve  from the other: bad becomes  1603 FLIP                                              | good becomes   307 FLIP
+C04: bad seed 1 532, good seed 0 1851, line 926
+  rt     from the other: bad becomes   420     , first curve covers 33%, to 66 min           | good becomes  1852     , first curve covers 35%, to 67 min
+  curve  from the other: bad becomes  2024 FLIP                                              | good becomes  1962     
+200pg: bad seed 0 0, good seed 1 247, line 124
+  rt     from the other: bad becomes     0     , first curve covers 86%, to 10 min           | good becomes   220     , first curve covers 89%, to 11 min
+  curve  from the other: bad becomes   149 FLIP                                              | good becomes     0 FLIP
+
+rt     flips bad to good in 1 of 3, good to bad in 0 of 3; both ways in none -> not shown
+curve  flips bad to good in 3 of 3, good to bad in 2 of 3; both ways in C02, 200pg -> CAUSE

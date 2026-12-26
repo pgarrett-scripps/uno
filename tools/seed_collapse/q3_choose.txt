@@ -1,0 +1,65 @@
+55 searches, 18 bad
+  a RANSAC inliers                                 balanced accuracy 0.850: under 67.5 finds 16 of 18, false alarms 7 of 37
+  b inliers / anchors                              balanced accuracy 0.640: under 0.01358 finds 6 of 18, false alarms 2 of 37
+  c most proteins after an RT stage                balanced accuracy 1.000: under 334 finds 18 of 18, false alarms 0 of 37
+  d bootstrap proteins                             balanced accuracy 0.640: under 17.5 finds 6 of 18, false alarms 2 of 37
+  e classifier: conf_mean - DECOY_mean             balanced accuracy 0.904: under 0.0835 finds 16 of 18, false alarms 3 of 37
+  f training peptides                              balanced accuracy 0.919: under 5.174e+04 finds 18 of 18, false alarms 6 of 37
+  g a recovery was needed (1 = yes)                balanced accuracy 0.750: over 0.5 finds 9 of 18, false alarms 0 of 37
+  h proteins after the RT stages / final proteins  balanced accuracy 1.000: under 0.2965 finds 18 of 18, false alarms 0 of 37
+chosen: c, most proteins after an RT stage, bad if under 334
+           0 BAD  q1.A05.1
+           0 BAD  q1.C02.1
+           0 BAD  q1.C04.1
+           0 BAD  q1.E04.2
+           0 BAD  swap.A05.1.cv0
+           0 BAD  swap.C04.1.rt0
+           0 BAD  swap.E04.2.clf0
+           0 BAD  swap.E04.2.cv0
+         159 BAD  q1.D01.0
+         159 BAD  swap.D01.0.clf2
+         159 BAD  swap.D01.0.cv2
+         203 BAD  q1.C02.0
+         215 BAD  swap.D01.0.rt2
+         215 BAD  swap.D01.2.decoy0
+         225 BAD  swap.A05.1.clf0
+         235 BAD  q1.A05.2
+         240 BAD  swap.A05.0.rt1
+         240 BAD  swap.A05.1.decoy0
+         428      swap.C02.2.rt1
+         539      q1.C04.2
+         568      swap.E04.0.decoy2
+         568      swap.E04.2.rt0
+         703      swap.C02.1.rt2
+         724      q1.D01.1
+         771      q1.C02.2
+         814      q1.C04.0
+         815      swap.D01.0.decoy2
+         815      swap.D01.2.rt0
+         840      swap.C04.0.rt1
+         849      q1.D01.2
+         849      swap.D01.2.clf0
+         849      swap.D01.2.cv0
+         857      q1.E04.1
+         906      q1.E04.0
+         906      swap.E04.0.clf2
+         906      swap.E04.0.cv2
+         909      swap.E04.0.rt2
+         909      swap.E04.2.decoy0
+        1117      swap.A05.0.decoy1
+        1117      swap.A05.1.rt0
+        1157      q4.D01.2
+        1222      q1.A05.0
+        1222      swap.A05.0.clf1
+        1222      swap.A05.0.cv1
+        1285      q4.E04.0
+        1372      q4.D01.0
+        1403      q4.A05.0
+        1403      q4.D01.1
+        1427      q4.E04.2
+        1502      q4.E04.1
+        1504      q4.A05.2
+        1540      q4.A05.1
+        1542      q1.B04.0
+        1565      q1.B04.1
+        1580      q1.B04.2
