@@ -487,6 +487,14 @@ impl<'a> MassAnchor<'a> {
         "mass-anchor bootstrap: {} confident target proteins, {} anchor peptides, p={:.3}, mass shift={:.3} ppm sigma={:.3} ppm (best-of-rounds)",
         last_nt, anchor_pos.len(), last_p, shift, sigma
     );
+        crate::diag::write("bootstrap", || {
+            let mut v: Vec<_> = mass_confident
+                .iter()
+                .map(|(_, a)| format!("{a}\n"))
+                .collect();
+            v.sort();
+            v.concat()
+        });
         MassFit {
             shift,
             sigma,
@@ -614,8 +622,29 @@ impl<'a> MassAnchor<'a> {
                 med
             );
 
+            crate::diag::write("anchors", || {
+                let keep: HashSet<usize> = inl.iter().copied().collect();
+                let mut t = String::from("predicted\tobserved\tppm\tinlier\tpeptide\tproteins\n");
+                // `pairs` follows `pair_source` one to one: every match has a predicted RT here.
+                for (k, &pos) in pair_source.iter().enumerate() {
+                    let pep = &db.peptides[pfms[reduced[pos]].peptide_idx as usize];
+                    let proteins: Vec<&str> = pep.proteins.iter().map(|p| p.as_ref()).collect();
+                    t += &format!(
+                        "{}\t{}\t{}\t{}\t{}\t{}\n",
+                        pairs[k].0,
+                        pairs[k].1,
+                        pfms[reduced[pos]].mass_error_ppm,
+                        keep.contains(&k) as u8,
+                        pep.sequence,
+                        proteins.join(";")
+                    );
+                }
+                t
+            });
             (cal, clean)
         };
+        crate::diag::write("curve.first", || crate::diag::curve(&cal));
+        let cal = crate::diag::replacement().unwrap_or(cal);
 
         Some(RtFit { cal, clean, frozen })
     }
@@ -1011,6 +1040,26 @@ impl<'a> MassAnchor<'a> {
         const RT_STAGES: usize = 4;
         let sigma = self.rt_sigma(&rt.cal, first, w, scale);
         let one = self.deviation(&rt.cal, sigma, w, retain_zero);
+        let tag = format!("x{:.2}.floor{}", scale.mult, scale.floor);
+        let stage_file = |stage: usize, cal: &Calibration, sigma: f64, found: &Deviation| {
+            crate::diag::write(&format!("stage{stage}.{tag}"), || {
+                let mut v: Vec<&str> = found.confident.iter().map(|a| a.as_str()).collect();
+                v.sort_unstable();
+                let near = found
+                    .proteins
+                    .iter()
+                    .filter(|p| !p.decoy && p.q_value <= 0.25)
+                    .count();
+                format!(
+                    "#sigma\t{sigma}\n#n\t{}\n#n25\t{near}\n#cut\t{}\n#proteins\t{}\n{}",
+                    found.n,
+                    found.cut,
+                    v.join(";"),
+                    crate::diag::curve(cal)
+                )
+            });
+        };
+        stage_file(1, &rt.cal, sigma, &one);
         let mut confident: HashSet<String> = one.confident.union(seed).cloned().collect();
         let mut cal = rt.cal.clone();
         let mut best = StageRun {
@@ -1033,6 +1082,7 @@ impl<'a> MassAnchor<'a> {
             let found = self.deviation(&next, sigma, w, retain_zero);
             log::info!("mass-anchor stage {}: {} confident (rt_sig {:.2}, mass {:.2}+/-{:.2}ppm gate {:.2}, {} conf-peptides)",
                 stage, found.n, sigma, w.shift, w.sigma, w.gate, pairs.len());
+            stage_file(stage, &next, sigma, &found);
             if found.n > best.n {
                 best = StageRun {
                     n: found.n,
@@ -1155,6 +1205,15 @@ impl<'a> MassAnchor<'a> {
             return None;
         }
         let rt_sig = self.rt_sigma(cal, &conf, w, run.scale).max(0.5);
+        crate::diag::write("training", || {
+            let mut v: Vec<&str> = conf.iter().map(|a| a.as_str()).collect();
+            v.sort_unstable();
+            format!(
+                "#sigma\t{rt_sig}\n#proteins\t{}\n{}",
+                v.join(";"),
+                crate::diag::curve(cal)
+            )
+        });
         let (items, peptides) = self.shortlist(cal, w, rt_sig);
         let im = self.im_differences(&items);
         let stats = self.group_stats(&items, cal, w, rt_sig);

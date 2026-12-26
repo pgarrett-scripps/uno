@@ -252,6 +252,15 @@ impl Calibration {
         (cal, inliers.iter().map(|&s| order[s]).collect())
     }
 
+    pub fn knots(&self) -> impl Iterator<Item = (f64, f64)> + '_ {
+        self.x.iter().copied().zip(self.y.iter().copied())
+    }
+
+    pub fn from_knots(knots: Vec<(f64, f64)>) -> Self {
+        let (x, y) = knots.into_iter().unzip();
+        Calibration { x, y }
+    }
+
     pub fn is_fit(&self) -> bool {
         !self.x.is_empty()
     }

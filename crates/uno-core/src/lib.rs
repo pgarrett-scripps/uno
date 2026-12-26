@@ -19,6 +19,7 @@ pub mod cell_evidence;
 pub mod consensus;
 pub mod database;
 pub mod decoy;
+pub mod diag;
 pub mod digest;
 pub mod group;
 pub mod im;
