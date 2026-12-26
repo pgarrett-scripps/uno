@@ -68,3 +68,7 @@ H7  The cut does not prevent the short first curve, it lets the search recover f
     and the next stages extend the curve from them. Test: the top 100k search with the first curve of the collapsed search without the cut (D01 seed 0, A05 seed 1, E04 seed 2).
     H7 holds if it stays above half of the run's best top 100k seed in at least two of three. Also run, without a prediction: the collapsed search without the cut, with the
     first curve of the top 100k search of the same seed. 6 searches.
+
+## Outcome of the rest (report.md)
+H5 holds in C02 only: C04's bad and good first curves are nearly equal (34 and 36%), 200pg fails one stage earlier. The curve swap flips bad to good in 3 of 3, good to bad in 2 of 3.
+H7 holds in 3 of 3 (2,305, 2,258 and 2,275 groups).

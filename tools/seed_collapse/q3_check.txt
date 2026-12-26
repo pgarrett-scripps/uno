@@ -1,0 +1,115 @@
+most proteins after an RT stage, bad if under 334
+  PXD030780 base     bad  16, found  16 | good  44, false alarms  16 | runs with 0 groups in every seed: 1
+  PXD028735 base     bad   0, found   0 | good  15, false alarms   0
+  short files base   bad   5, found   5 | good 103, false alarms  53
+  PXD030780 t100     bad   0, found   0 | good  60, false alarms   0
+  PXD028735 t100     bad   0, found   0 | good  15, false alarms   0
+  short files t100   bad   8, found   8 | good 100, false alarms  38
+    PXD030780 base A01 seed 1: false alarm, value 238, groups 1224 of best 2242
+    PXD030780 base A02 seed 1: false alarm, value 233, groups 1363 of best 1678
+    PXD030780 base A04 seed 1: false alarm, value 310, groups 988 of best 1662
+    PXD030780 base B01 seed 0: false alarm, value 208, groups 1021 of best 1237
+    PXD030780 base B02 seed 1: false alarm, value 257, groups 1260 of best 1952
+    PXD030780 base B03 seed 2: false alarm, value 324, groups 1012 of best 1751
+    PXD030780 base B05 seed 2: false alarm, value 221, groups 955 of best 955
+    PXD030780 base C02 seed 1: false alarm, value 0, groups 476 of best 476
+    PXD030780 base C03 seed 1: false alarm, value 204, groups 978 of best 1942
+    PXD030780 base C04 seed 0: false alarm, value 0, groups 348 of best 429
+    PXD030780 base C04 seed 1: false alarm, value 111, groups 429 of best 429
+    PXD030780 base C04 seed 2: false alarm, value 0, groups 379 of best 429
+    PXD030780 base D02: every seed has 0 groups, flagged 3 of 3
+    PXD030780 base D03 seed 0: false alarm, value 312, groups 1675 of best 1675
+    PXD030780 base D04 seed 0: false alarm, value 122, groups 769 of best 769
+    PXD030780 base D04 seed 1: false alarm, value 111, groups 419 of best 769
+    PXD030780 base D04 seed 2: false alarm, value 105, groups 554 of best 769
+    short files base biosaur2 astral_100ng_rep2 seed 0: false alarm, value 260, groups 808 of best 808
+    short files base biosaur2 astral_100ng_rep2 seed 1: false alarm, value 235, groups 624 of best 808
+    short files base biosaur2 astral_100ng_rep2 seed 2: false alarm, value 270, groups 558 of best 808
+    short files base koth astral_100ng_rep2 seed 0: false alarm, value 318, groups 704 of best 942
+    short files base koth astral_100ng_rep2 seed 1: false alarm, value 243, groups 942 of best 942
+    short files base biosaur2 astral_100ng_rep3 seed 0: false alarm, value 281, groups 831 of best 839
+    short files base biosaur2 astral_100ng_rep3 seed 1: false alarm, value 316, groups 611 of best 839
+    short files base biosaur2 astral_100ng_rep4 seed 0: false alarm, value 306, groups 764 of best 765
+    short files base biosaur2 astral_100ng_rep4 seed 2: false alarm, value 305, groups 765 of best 765
+    short files base koth astral_100ng_rep4 seed 0: false alarm, value 238, groups 717 of best 836
+    short files base koth astral_100ng_rep4 seed 1: false alarm, value 313, groups 836 of best 836
+    short files base koth astral_100ng_rep4 seed 2: false alarm, value 332, groups 782 of best 836
+    short files base biosaur2 astral_10ng_rep1 seed 0: false alarm, value 210, groups 704 of best 901
+    short files base biosaur2 astral_10ng_rep1 seed 2: false alarm, value 304, groups 901 of best 901
+    short files base koth astral_10ng_rep1 seed 0: false alarm, value 280, groups 1046 of best 1131
+    short files base biosaur2 astral_10ng_rep4 seed 1: false alarm, value 249, groups 728 of best 735
+    short files base biosaur2 astral_10ng_rep4 seed 2: false alarm, value 203, groups 527 of best 735
+    short files base koth astral_10ng_rep4 seed 0: false alarm, value 252, groups 710 of best 726
+    short files base koth astral_10ng_rep4 seed 1: false alarm, value 313, groups 726 of best 726
+    short files base koth astral_10ng_rep4 seed 2: false alarm, value 235, groups 633 of best 726
+    short files base biosaur2 astral_10ng_rep6 seed 0: false alarm, value 305, groups 583 of best 849
+    short files base biosaur2 astral_10ng_rep6 seed 2: false alarm, value 330, groups 849 of best 849
+    short files base koth astral_10ng_rep6 seed 0: false alarm, value 226, groups 504 of best 730
+    short files base koth astral_10ng_rep6 seed 2: false alarm, value 252, groups 730 of best 730
+    short files base biosaur2 astral_1ng_rep1 seed 0: false alarm, value 320, groups 655 of best 819
+    short files base biosaur2 astral_1ng_rep1 seed 1: false alarm, value 257, groups 819 of best 819
+    short files base koth astral_1ng_rep1 seed 0: false alarm, value 157, groups 579 of best 1049
+    short files base koth astral_1ng_rep1 seed 1: false alarm, value 249, groups 1049 of best 1049
+    short files base biosaur2 astral_1ng_rep2 seed 0: false alarm, value 270, groups 411 of best 752
+    short files base biosaur2 astral_1ng_rep2 seed 2: false alarm, value 240, groups 752 of best 752
+    short files base koth astral_1ng_rep2 seed 0: false alarm, value 201, groups 502 of best 775
+    short files base koth astral_1ng_rep2 seed 1: false alarm, value 327, groups 416 of best 775
+    short files base koth astral_1ng_rep2 seed 2: false alarm, value 265, groups 775 of best 775
+    short files base biosaur2 astral_1ng_rep4 seed 0: false alarm, value 231, groups 445 of best 458
+    short files base biosaur2 astral_1ng_rep4 seed 1: false alarm, value 136, groups 458 of best 458
+    short files base biosaur2 astral_1ng_rep4 seed 2: false alarm, value 130, groups 353 of best 458
+    short files base koth astral_1ng_rep4 seed 0: false alarm, value 235, groups 415 of best 560
+    short files base koth astral_1ng_rep4 seed 1: false alarm, value 223, groups 339 of best 560
+    short files base koth astral_1ng_rep4 seed 2: false alarm, value 247, groups 560 of best 560
+    short files base biosaur2 astral_200pg_rep1 seed 0: false alarm, value 118, groups 311 of best 311
+    short files base biosaur2 astral_200pg_rep1 seed 1: false alarm, value 0, groups 237 of best 311
+    short files base koth astral_200pg_rep1 seed 1: false alarm, value 143, groups 247 of best 247
+    short files base koth astral_200pg_rep1 seed 2: false alarm, value 108, groups 246 of best 247
+    short files base biosaur2 astral_200pg_rep2 seed 1: false alarm, value 169, groups 500 of best 510
+    short files base biosaur2 astral_200pg_rep2 seed 2: false alarm, value 165, groups 510 of best 510
+    short files base koth astral_200pg_rep2 seed 0: false alarm, value 162, groups 527 of best 527
+    short files base koth astral_200pg_rep2 seed 1: false alarm, value 0, groups 431 of best 527
+    short files base koth astral_200pg_rep2 seed 2: false alarm, value 102, groups 358 of best 527
+    short files base biosaur2 astral_200pg_rep3 seed 0: false alarm, value 152, groups 283 of best 346
+    short files base biosaur2 astral_200pg_rep3 seed 2: false alarm, value 111, groups 346 of best 346
+    short files base koth astral_200pg_rep3 seed 0: false alarm, value 174, groups 231 of best 238
+    short files base koth astral_200pg_rep3 seed 1: false alarm, value 227, groups 228 of best 238
+    short files base koth astral_200pg_rep3 seed 2: false alarm, value 157, groups 238 of best 238
+    short files t100 biosaur2 astral_100ng_rep2 seed 1: false alarm, value 203, groups 851 of best 851
+    short files t100 koth astral_100ng_rep2 seed 1: false alarm, value 312, groups 819 of best 819
+    short files t100 biosaur2 astral_100ng_rep4 seed 2: false alarm, value 303, groups 1027 of best 1027
+    short files t100 koth astral_100ng_rep4 seed 0: false alarm, value 266, groups 865 of best 865
+    short files t100 koth astral_100ng_rep4 seed 1: false alarm, value 237, groups 672 of best 865
+    short files t100 koth astral_100ng_rep4 seed 2: false alarm, value 312, groups 812 of best 865
+    short files t100 biosaur2 astral_10ng_rep1 seed 0: false alarm, value 280, groups 1030 of best 1227
+    short files t100 biosaur2 astral_10ng_rep4 seed 0: false alarm, value 278, groups 925 of best 962
+    short files t100 biosaur2 astral_10ng_rep4 seed 1: false alarm, value 315, groups 817 of best 962
+    short files t100 biosaur2 astral_10ng_rep4 seed 2: false alarm, value 241, groups 962 of best 962
+    short files t100 koth astral_10ng_rep4 seed 2: false alarm, value 305, groups 937 of best 937
+    short files t100 biosaur2 astral_10ng_rep6 seed 0: false alarm, value 330, groups 702 of best 940
+    short files t100 biosaur2 astral_10ng_rep6 seed 2: false alarm, value 308, groups 921 of best 940
+    short files t100 koth astral_10ng_rep6 seed 0: false alarm, value 174, groups 731 of best 731
+    short files t100 koth astral_10ng_rep6 seed 2: false alarm, value 216, groups 709 of best 731
+    short files t100 biosaur2 astral_1ng_rep1 seed 2: false alarm, value 309, groups 784 of best 954
+    short files t100 koth astral_1ng_rep1 seed 2: false alarm, value 317, groups 927 of best 1080
+    short files t100 biosaur2 astral_1ng_rep2 seed 0: false alarm, value 328, groups 735 of best 838
+    short files t100 biosaur2 astral_1ng_rep2 seed 1: false alarm, value 264, groups 707 of best 838
+    short files t100 biosaur2 astral_1ng_rep2 seed 2: false alarm, value 247, groups 838 of best 838
+    short files t100 koth astral_1ng_rep2 seed 0: false alarm, value 275, groups 506 of best 544
+    short files t100 biosaur2 astral_1ng_rep4 seed 2: false alarm, value 150, groups 549 of best 549
+    short files t100 koth astral_1ng_rep4 seed 0: false alarm, value 271, groups 577 of best 577
+    short files t100 koth astral_1ng_rep4 seed 1: false alarm, value 219, groups 306 of best 577
+    short files t100 koth astral_1ng_rep4 seed 2: false alarm, value 251, groups 546 of best 577
+    short files t100 biosaur2 astral_200pg_rep1 seed 0: false alarm, value 146, groups 307 of best 307
+    short files t100 koth astral_200pg_rep1 seed 0: false alarm, value 183, groups 547 of best 547
+    short files t100 biosaur2 astral_200pg_rep2 seed 0: false alarm, value 0, groups 253 of best 506
+    short files t100 biosaur2 astral_200pg_rep2 seed 1: false alarm, value 141, groups 506 of best 506
+    short files t100 biosaur2 astral_200pg_rep2 seed 2: false alarm, value 238, groups 437 of best 506
+    short files t100 koth astral_200pg_rep2 seed 0: false alarm, value 155, groups 389 of best 389
+    short files t100 koth astral_200pg_rep2 seed 1: false alarm, value 0, groups 236 of best 389
+    short files t100 biosaur2 astral_200pg_rep3 seed 0: false alarm, value 207, groups 439 of best 453
+    short files t100 biosaur2 astral_200pg_rep3 seed 1: false alarm, value 140, groups 453 of best 453
+    short files t100 biosaur2 astral_200pg_rep3 seed 2: false alarm, value 289, groups 444 of best 453
+    short files t100 koth astral_200pg_rep3 seed 0: false alarm, value 221, groups 544 of best 544
+    short files t100 koth astral_200pg_rep3 seed 1: false alarm, value 317, groups 503 of best 544
+    short files t100 koth astral_200pg_rep3 seed 2: false alarm, value 159, groups 452 of best 544

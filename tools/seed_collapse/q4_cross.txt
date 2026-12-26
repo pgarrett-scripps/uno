@@ -1,0 +1,6 @@
+D01 seed 0, top 100k search, curve of the uncut one: 2211 becomes 2305 (good, line 1216); proteins per RT stage at sigma x1.0: 357 1065 1204 1308
+D01 seed 0, uncut search, curve of the top 100k one: 903 becomes 2202 (good, line 1312); proteins per RT stage at sigma x1.0: 158 240 638 625
+A05 seed 1, top 100k search, curve of the uncut one: 2428 becomes 2258 (good, line 1218); proteins per RT stage at sigma x1.0: 0 0 1061 1480 1457
+A05 seed 1, uncut search, curve of the top 100k one: 128 becomes 1237 (BAD, line 1248); proteins per RT stage at sigma x1.0: 143 244 282 431
+E04 seed 2, top 100k search, curve of the uncut one: 2465 becomes 2275 (good, line 1252); proteins per RT stage at sigma x1.0: 0 0 612 1235 1416
+E04 seed 2, uncut search, curve of the top 100k one: 173 becomes 2427 (good, line 1302); proteins per RT stage at sigma x1.0: 165 325 513 720
