@@ -6,7 +6,7 @@ import re
 import numpy as np
 from stages import D, at, load
 
-early = lambda f: np.mean([float(x.split("\t")[6]) < 0.45 for x in f.read_text().splitlines() if x.startswith("uno")])  # noqa: E731
+early = lambda f: np.mean([float(x.split("\t")[7]) < 0.45 for x in f.read_text().splitlines() if x.startswith("uno")])  # noqa: E731
 print("run seed: no cut > top 100k | features | p of the bootstrap | bootstrap proteins | anchors | on the true curve: number, share | first curve covers | early | groups at own 1%")
 total = {}
 for r in ("D01", "A05", "E04"):

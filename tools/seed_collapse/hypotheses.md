@@ -58,3 +58,13 @@ Q3  Warning number. Candidates, all from the log of a finished search and fixed 
     Chosen on the searches of questions 1 and 2 (no cut and top 100k, not 200pg): the candidate with the best balanced accuracy, threshold in the middle of the gap or at the best split.
     Then ONE check on the finished searches not used here: PXD030780 without a cut (21 other runs), with top 100k (20 other runs), the five PXD028735 runs (base, t100) and the short files.
     Bad = under half of the best seed of that run and table. Reported: hits, misses, false alarms per set. A run in which every seed fails cannot be seen as bad by this rule: listed apart.
+
+## After question 4's nine searches (q4_cut.txt, q4_first_curve.txt)
+
+H6 FAILS as written. p is lower and the on-curve share of the anchors higher in all three runs, but the short first curve is rarer in D01 only (24 to 7% of 200 rt seeds;
+A05 93 to 100%, E04 38 to 63%). (cut.py first printed 'early' from the wrong column, all 0%; corrected before this was written, the 200-seed table was right.)
+In A05 the three searches with the cut start from curves of 35-39% and still end at 2,392-2,437 groups; without the cut 34% and 19% ended at 1,047 and 128.
+H7  The cut does not prevent the short first curve, it lets the search recover from it: with fewer random matches more proteins pass in the part of the gradient that the curve covers,
+    and the next stages extend the curve from them. Test: the top 100k search with the first curve of the collapsed search without the cut (D01 seed 0, A05 seed 1, E04 seed 2).
+    H7 holds if it stays above half of the run's best top 100k seed in at least two of three. Also run, without a prediction: the collapsed search without the cut, with the
+    first curve of the top 100k search of the same seed. 6 searches.

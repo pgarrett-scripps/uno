@@ -1,0 +1,13 @@
+search: groups at own 1% | bootstrap proteins, anchors | first curve: distance to reference median, 90% (min); knots, predicted RT covered, observed minutes covered; covered; usable | proteins after stage 1 (sigma x1.0), best stage
+  D01: predicted RT of the anchors 2.6 to 26.9; reference curve 25 to 141 min
+  q4.D01.0   2211 |   40   1914 |  1.39  27.4;  14, 7.3-17.2, 35-106 min;  62%;  66% |  710  1372
+  q4.D01.1   2432 |   52   2322 |  2.89  31.6;   7, 9.1-17.0, 45-104 min;  50%;  54% |  449  1403
+  q4.D01.2   2277 |   47   2227 |  2.84  30.3;   6, 8.9-17.1, 44-105 min;  52%;  56% |  420  1157
+  A05: predicted RT of the anchors 2.2 to 26.0; reference curve 24 to 141 min
+  q4.A05.0   2392 |  207   7010 |  6.56  58.3;  13, 7.7-12.8, 34-65 min;  35%;  43% |  257  1403
+  q4.A05.1   2428 |  257   8033 |  6.60  57.8;  14, 7.5-12.9, 34-66 min;  36%;  43% |  210  1540
+  q4.A05.2   2437 |  287   8828 |  4.89  54.4;  15, 7.7-13.4, 34-69 min;  39%;  46% |  211  1504
+  E04: predicted RT of the anchors 2.4 to 26.7; reference curve 25 to 139 min
+  q4.E04.0   2505 |   86   3248 |  4.10  33.4;   5, 9.6-16.5, 48-101 min;  45%;  47% |  218  1285
+  q4.E04.1   2418 |   42   1997 |  3.38  22.8;   6, 9.6-16.8, 47-104 min;  48%;  50% |  408  1502
+  q4.E04.2   2465 |  124   4246 |  2.38  32.0;   8, 9.0-17.1, 43-106 min;  52%;  55% |  405  1427
