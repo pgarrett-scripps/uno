@@ -1,5 +1,6 @@
 #!/bin/bash
 # step 1: the first RT curve of the 21 saved anchor sets, today's and three variants (variants.md), 200 rt seeds each; tables in experiments/rt_curve/offline
+# needs the example rt_curve_seeds, which exists at commit 3f4cfba only
 set -euo pipefail; export PATH=$HOME/.cargo/bin:$PATH RAYON_NUM_THREADS=${AJS_CPU:-8}; cd "$(dirname "$(realpath "$0")")/../.."
 D=$HOME/Repos/uno-next/experiments/seed_collapse; O=$HOME/Repos/uno-next/experiments/rt_curve/offline; mkdir -p "$O"; F=$HOME/Repos/uno-next/experiments/feature_cut
 cargo build -q --release -p uno-ms-core --example rt_curve_seeds
