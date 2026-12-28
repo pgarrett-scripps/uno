@@ -49,6 +49,47 @@ fn median(v: &mut [f64]) -> f64 {
     }
 }
 
+/// Which pairs `Calibration::fit_bent` fits again at each step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bend {
+    All,
+    Last,
+    Support,
+}
+
+/// `near` without the pairs in stretches of the curve that hold no more pairs than chance gives.
+/// 20 stretches of equal count by predicted RT; chance = a quarter of the pairs between
+/// `dist` and 5 `dist` from the curve, a ring 4 times as wide.
+fn supported(
+    pairs: &[(f64, f64)],
+    all: &[usize],
+    cal: &Calibration,
+    near: Vec<usize>,
+    dist: f64,
+) -> Vec<usize> {
+    const STRETCHES: usize = 20;
+    let mut order = all.to_vec();
+    order.sort_by(|&a, &b| {
+        (pairs[a].0.total_cmp(&pairs[b].0))
+            .then(pairs[a].1.total_cmp(&pairs[b].1))
+            .then(a.cmp(&b))
+    });
+    let mut keep = vec![false; pairs.len()];
+    for s in 0..STRETCHES {
+        let stretch = &order[s * order.len() / STRETCHES..(s + 1) * order.len() / STRETCHES];
+        let within = |d: f64| {
+            let near = |k: &&usize| (pairs[**k].1 - cal.apply(pairs[**k].0)).abs() < d;
+            stretch.iter().filter(near).count()
+        };
+        let (hits, wide) = (within(dist), within(5.0 * dist));
+        let chance = (wide - hits) as f64 / 4.0;
+        if hits >= 3 && hits as f64 >= 2.0 * chance {
+            stretch.iter().for_each(|&k| keep[k] = true);
+        }
+    }
+    near.into_iter().filter(|&k| keep[k]).collect()
+}
+
 impl Calibration {
     /// A positive global map over the full observed abstract-RT domain.
     pub(crate) fn affine(slope: f64, intercept: f64, xmin: f64, xmax: f64) -> Calibration {
@@ -250,6 +291,94 @@ impl Calibration {
         }
         let cal = Calibration::fit(&inliers.iter().map(|&s| pt(s)).collect::<Vec<_>>());
         (cal, inliers.iter().map(|&s| order[s]).collect())
+    }
+
+    /// First RT curve that follows a bent relation: [`fit_ransac_seeded`](Self::fit_ransac_seeded)
+    /// at 2.5 min, then narrowing to 1.0, 0.5 and 0.3 min around the bent curve itself instead
+    /// of around new straight lines. Both ends continue with the slope of the outer part of
+    /// the curve, up to the observed RT range `rt_range`. Returns the curve and the indices of
+    /// the pairs within the last distance.
+    pub fn fit_bent(
+        pairs: &[(f64, f64)],
+        seed: u64,
+        rt_range: (f64, f64),
+        how: Bend,
+    ) -> (Calibration, Vec<usize>) {
+        const STEPS: [f64; 3] = [1.0, 0.5, 0.3];
+        const MIN_PAIRS: usize = 50;
+        const ROUNDS: usize = 5;
+        let (start, mut inliers) = Self::fit_ransac_seeded(pairs, 2.5, 4000, seed);
+        let mut core = start;
+        let mut cal = core.sloped_ends(rt_range);
+        let finite: Vec<usize> = (0..pairs.len())
+            .filter(|&k| pairs[k].0.is_finite() && pairs[k].1.is_finite())
+            .collect();
+        'steps: for dist in STEPS {
+            for _ in 0..ROUNDS {
+                let from = if how == Bend::Last { &inliers } else { &finite };
+                let mut near: Vec<usize> = from
+                    .iter()
+                    .copied()
+                    .filter(|&k| (pairs[k].1 - cal.apply(pairs[k].0)).abs() < dist)
+                    .collect();
+                if how == Bend::Support {
+                    near = supported(pairs, &finite, &cal, near, dist);
+                }
+                near.sort_unstable();
+                if near.len() < MIN_PAIRS {
+                    break 'steps;
+                }
+                let stable = near == inliers;
+                inliers = near;
+                if stable {
+                    break;
+                }
+                core = Calibration::fit(&inliers.iter().map(|&k| pairs[k]).collect::<Vec<_>>());
+                cal = core.sloped_ends(rt_range);
+            }
+        }
+        (cal, inliers)
+    }
+
+    /// The curve with one knot added per end where the slope of its outer quarter of knots
+    /// (median of all pairwise slopes, at least 3 knots) reaches the observed RT range. Flat,
+    /// as before, if that slope is not positive.
+    fn sloped_ends(&self, (low, high): (f64, f64)) -> Calibration {
+        let n = self.x.len();
+        let part = (n / 4).max(3);
+        if n < part {
+            return self.clone();
+        }
+        let slope = |i0: usize| {
+            let mut v = Vec::new();
+            for i in i0..i0 + part {
+                for j in i + 1..i0 + part {
+                    v.push((self.y[j] - self.y[i]) / (self.x[j] - self.x[i]));
+                }
+            }
+            median(&mut v)
+        };
+        let mut out = self.clone();
+        let first = slope(0);
+        if first > 0.0 && self.y[0] > low {
+            out.x.insert(0, self.x[0] - (self.y[0] - low) / first);
+            out.y.insert(0, low);
+        }
+        let last = slope(n - part);
+        if last > 0.0 && self.y[n - 1] < high {
+            out.x.push(self.x[n - 1] + (high - self.y[n - 1]) / last);
+            out.y.push(high);
+        }
+        out
+    }
+
+    pub fn knots(&self) -> impl Iterator<Item = (f64, f64)> + '_ {
+        self.x.iter().copied().zip(self.y.iter().copied())
+    }
+
+    pub fn from_knots(knots: Vec<(f64, f64)>) -> Self {
+        let (x, y) = knots.into_iter().unzip();
+        Calibration { x, y }
     }
 
     pub fn is_fit(&self) -> bool {
