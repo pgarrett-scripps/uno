@@ -572,21 +572,43 @@ impl<'a> MassAnchor<'a> {
             if pairs.len() < 50 {
                 return None;
             }
-            let (mut cal, mut inl) =
-                Calibration::fit_ransac_seeded(&pairs, 2.5, 4000, cfg.effective_rt_seed());
-            for thresh in [1.0_f64, 0.5, 0.3] {
-                let sub: Vec<(f64, f64)> = inl.iter().map(|&k| pairs[k]).collect();
-                if sub.len() < 50 {
-                    break;
+            // The bent narrowing belongs to the ordinary bootstrap only, not to the broad-RT retry.
+            let (cal, inl) = if cfg.rt_curve_bend && !broad_rt_bootstrap {
+                let rts = matrix
+                    .features
+                    .iter()
+                    .map(|f| f.rt)
+                    .filter(|t| t.is_finite());
+                let range = rts.fold((f64::MAX, f64::MIN), |(l, h), t| (l.min(t), h.max(t)));
+                let (cal, inl) = Calibration::fit_bent(&pairs, cfg.effective_rt_seed(), range);
+                let xs = inl.iter().map(|&k| pairs[k].0);
+                let (first, last) = xs.fold((f64::MAX, f64::MIN), |(l, h), x| (l.min(x), h.max(x)));
+                let covered = pairs.iter().filter(|p| p.0 >= first && p.0 <= last).count();
+                log::info!(
+                    "bent first RT curve: fitted from {:.1} to {:.1} min, {:.0}% of the anchors",
+                    cal.apply(first),
+                    cal.apply(last),
+                    100.0 * covered as f64 / pairs.len() as f64
+                );
+                (cal, inl)
+            } else {
+                let (mut cal, mut inl) =
+                    Calibration::fit_ransac_seeded(&pairs, 2.5, 4000, cfg.effective_rt_seed());
+                for thresh in [1.0_f64, 0.5, 0.3] {
+                    let sub: Vec<(f64, f64)> = inl.iter().map(|&k| pairs[k]).collect();
+                    if sub.len() < 50 {
+                        break;
+                    }
+                    let (c, si) =
+                        Calibration::fit_ransac_seeded(&sub, thresh, 4000, cfg.effective_rt_seed());
+                    if si.len() < 50 {
+                        break;
+                    }
+                    inl = si.iter().map(|&j| inl[j]).collect();
+                    cal = c;
                 }
-                let (c, si) =
-                    Calibration::fit_ransac_seeded(&sub, thresh, 4000, cfg.effective_rt_seed());
-                if si.len() < 50 {
-                    break;
-                }
-                inl = si.iter().map(|&j| inl[j]).collect();
-                cal = c;
-            }
+                (cal, inl)
+            };
             // keep only the RANSAC-inlier anchors (cleanest)
             let clean: Vec<usize> = inl
                 .iter()

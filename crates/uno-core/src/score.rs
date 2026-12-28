@@ -107,6 +107,11 @@ pub struct ScoreConfig {
     /// features, decoys, matches and RT predictions and differ in the RT-fit, CV and
     /// classifier seeds; see `consensus`. 1 (the default) is the plain search.
     pub consensus_passes: usize,
+    /// Experimental, off by default: narrow the first RT curve around its own bent shape
+    /// instead of around straight lines, and continue its ends with a slope; see
+    /// [`crate::calibrate::Calibration::fit_bent`]. Written to the run manifest only when on.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub rt_curve_bend: bool,
     /// Mass tolerance (ppm) the mass-anchor bootstrap starts at, and the ceiling it
     /// tightens toward as it recalibrates the per-run mass shift + sigma. Default 10
     /// (Orbitrap). For lower-accuracy instruments (e.g. timsTOF) set this wider —
@@ -226,6 +231,7 @@ impl Default for ScoreConfig {
             cv_seed: None,
             classifier_seed: None,
             consensus_passes: 1,
+            rt_curve_bend: false,
             mass_anchor_ppm: 10.0,
             discriminant: "deviation".to_string(),
             // On by default IN FINE-TUNE MODE: refit only the MLP readout over its
@@ -1556,6 +1562,22 @@ mod config_tests {
         assert!(check(serde_json::json!({ "ensemble_bands": 10 })).is_err());
         assert!(check(serde_json::json!({ "min_child_weight": -1.0 })).is_err());
         assert!(check(serde_json::json!({ "ensemble_bands": 14 })).is_ok());
+    }
+
+    /// Off, the key stays out of the run manifest, which is then the same as before it existed.
+    #[test]
+    fn rt_curve_bend_is_off_by_default_and_recorded_only_when_on() {
+        let mut cfg = ScoreConfig::default();
+        assert!(!cfg.rt_curve_bend);
+        let shown = |c: &ScoreConfig| {
+            serde_json::to_value(c)
+                .unwrap()
+                .get("rt_curve_bend")
+                .cloned()
+        };
+        assert_eq!(shown(&cfg), None);
+        cfg.rt_curve_bend = true;
+        assert_eq!(shown(&cfg), Some(true.into()));
     }
 
     #[test]

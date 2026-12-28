@@ -51,6 +51,9 @@ seed = 0
 # Scoring passes combined into one protein list (1 = plain search). Passes keep the
 # decoys and change only the three stage seeds above. Each extra pass repeats scoring.
 consensus_passes = 1
+# Experimental. Narrow the first RT curve around its own bent shape instead of around
+# straight lines, for runs whose predicted and observed RT are not in a linear relation.
+rt_curve_bend = false
 
 # Candidate peptides kept per feature (targets and decoys each, so up to 2*top_k
 # candidates per feature) before the discriminant. Too low silently drops real

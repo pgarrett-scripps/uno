@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `scoring.rt_curve_bend` (default false), experimental: narrow the first RT curve around its
+  own bent shape instead of around straight lines, and continue its ends with a slope. Aimed
+  at long runs in which single seeds find far fewer proteins than others.
 - `--max-features N` (`matching.max_features`), off by default: search only features that
   are among the N most intense of the run and have charge 2 or more and at least 3 scans.
   For long Orbitrap runs, with N = 100000; it can cost proteins on other runs. uno prints
