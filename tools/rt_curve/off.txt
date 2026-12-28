@@ -1,0 +1,2 @@
+Option off, uno_rtcurve against next 0a404ff: 36 of 36 short-file searches (18 files x biosaur2, koth) byte-identical
+(six outputs and manifest); protein table also equal to the archive in 36 of 36. Jobs 10990-11025.
