@@ -1,0 +1,10 @@
+run (its diagnosed table): own-1% groups old > new, depth at 5% old > new, seeds 0-2; bad = under half of R
+  TechAE_D01             base R 2625: 903>2418 bad  2146>2562  2625>2619 | 1627>3718  3431>3603  3460>3550 | false groups 16>14 | curve covers 88, 90, 88%
+  TechAE_A05             base R 2495: 2495>2560  128>2341 bad  1047>2407 bad | 3438>3513  265>3165  1478>3356 | false groups 18>26 | curve covers 95, 99, 99%
+  TechAE_E04             base R 2603: 2603>2800  2103>2485  173>2730 bad | 3562>3867  3280>3652  641>3501 | false groups 12>33 | curve covers 87, 89, 97%
+  TechAE_B04             base R 2985: 2850>3002  2805>2878  2985>2982 | 3659>3703  3668>3644  3587>3697 | false groups 47>43 | curve covers 95, 94, 94%
+  TechAE_C02             t100 R 1816: 863>1940 bad  402>1847 bad  1816>1895 | 1519>2660  670>2553  2549>2574 | false groups 10>12 | curve covers 92, 97, 93%
+  TechAE_C04             t100 R 1851: 1851>1956  532>1846 bad  1648>1833 | 2722>2808  871>2795  2675>2819 | false groups 10>14 | curve covers 88, 75, 74%
+  koth.astral_200pg_rep1 base R 247: 0>0 bad STILL BAD  247>104 SPOILED  246>101 SPOILED | 0>0  1167>105  1209>615 | false groups 2>1 | curve covers 97, 95, 97%
+
+SMOKE TEST: 1 of 8 bad searches stay bad: go on
