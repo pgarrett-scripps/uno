@@ -31,3 +31,16 @@ Excess = (share - chance) / (1 - chance), a rough estimate of the share of true 
 Ref A, the curve of the best old search, grew out of an old first curve and so favours it. Therefore also ref B: anchors of proteins in the own-1% lists of both the best old and the best new search;
 a curve is better if more of them lie within 0.3 min. R1 counts as shown only if both agree. Variants: today, all, last, each with and without the sloped ends; "start 0.3" for R4 (line search and one bent step at 0.3 min).
 Known when written: the port was tried on three HeLa/FAIMS searches; no Astral curve had been looked at.
+
+## Results R1-R4 (look_curves.txt; 108 of 108 repeats byte-identical, both first curves reproduced in 108 of 108, look_check.txt)
+- R1 fails as written: over all anchors the new curve is 0.179 min from ref A, the old one 0.130 (x1.4, not x3). But it is wrong, not only noisier, in one part, and both references agree there (R2).
+- R2 holds for the early end only. First fifth of the anchors: 0.72 min off against 0.11; likely right anchors within 0.3 min 13% against 21%. The other four fifths are alike (last fifth 0.18 against 0.13; 20% both).
+- R3 holds. Flat ends or `last` are as wrong in the first fifth (0.79-0.92 min; 12-13%). The sloped ends on today's curve cost little (22.2% > 22.1%). The bent narrowing from the 2.5 min start does it.
+- R4 holds offline: line search and one bent step at 0.3 min gives 22.2% overall and 21% in the first fifth, as today; it is 0.013 min farther from ref A (which favours today).
+- HeLa 5 min and FAIMS: all variants alike.
+
+## Follow-up, written before its check
+- S1. The error in the first fifth has one sign in most Astral searches (a systematic effect of the wide start, not random scatter).
+- S2. It goes with the harm: the change of the B share in the first fifth has a Spearman of at least 0.4 with log(depth new / old), and is larger in worse than in same searches.
+- S3. "start 0.3" removes it in at least 28 of the 35 worse searches (first-fifth distance to ref A within 0.1 min of today's).
+- S4. On the 18 saved long-run sets "start 0.3" loses the gain (worst tenth to the reference nearer to today's 52 min than to the 8.8 min of `all`): one fixed narrow start cannot serve both, the start has to depend on the run length.

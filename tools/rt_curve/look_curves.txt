@@ -1,0 +1,34 @@
+
+B Astral, 72 searches. medians: distance to ref A, worst tenth (min) | ref B: share of likely right anchors within 0.3 min | ref A by fifth of the anchors | ref B by fifth | searches farther from A than today, with a lower B share than today
+  today      0.130 0.33 | 22.2% | 0.11 0.10 0.13 0.12 0.13 | 21% 22% 21% 26% 20% | 0 0
+  today+ends 0.136 0.35 | 22.1% | 0.10 0.10 0.13 0.12 0.16 | 21% 22% 21% 26% 19% | 37 47
+  all        0.179 0.78 | 20.0% | 0.72 0.13 0.14 0.13 0.18 | 13% 20% 22% 26% 20% | 64 61
+  all flat   0.177 1.04 | 20.1% | 0.92 0.14 0.12 0.14 0.17 | 13% 20% 22% 26% 21% | 64 58
+  last       0.172 0.82 | 20.2% | 0.79 0.12 0.13 0.13 0.19 | 13% 20% 21% 26% 20% | 61 63
+  last flat  0.173 0.92 | 20.2% | 0.86 0.11 0.13 0.12 0.15 | 12% 20% 21% 26% 21% | 60 61
+  start 0.3  0.143 0.38 | 22.2% | 0.14 0.12 0.13 0.13 0.17 | 21% 22% 21% 26% 20% | 51 44
+
+B HeLa 5 min, 30 searches. medians: distance to ref A, worst tenth (min) | ref B: share of likely right anchors within 0.3 min | ref A by fifth of the anchors | ref B by fifth | searches farther from A than today, with a lower B share than today
+  today      0.015 0.04 | 68.6% | 0.01 0.01 0.01 0.01 0.02 | 69% 66% 67% 70% 71% | 0 0
+  today+ends 0.015 0.04 | 68.4% | 0.01 0.01 0.01 0.01 0.02 | 69% 66% 67% 70% 69% | 25 30
+  all        0.014 0.04 | 67.8% | 0.01 0.01 0.01 0.01 0.02 | 69% 67% 66% 70% 68% | 20 30
+  all flat   0.014 0.04 | 68.6% | 0.01 0.01 0.01 0.01 0.02 | 69% 66% 67% 70% 71% | 14 13
+  last       0.013 0.04 | 67.8% | 0.01 0.01 0.01 0.01 0.02 | 69% 67% 66% 70% 68% | 19 30
+  last flat  0.014 0.04 | 68.6% | 0.01 0.01 0.01 0.01 0.02 | 69% 66% 67% 70% 71% | 12 19
+  start 0.3  0.013 0.04 | 67.9% | 0.01 0.01 0.01 0.01 0.02 | 69% 67% 66% 70% 68% | 19 30
+
+B FAIMS, 6 searches. medians: distance to ref A, worst tenth (min) | ref B: share of likely right anchors within 0.3 min | ref A by fifth of the anchors | ref B by fifth | searches farther from A than today, with a lower B share than today
+  today      0.012 0.03 | 56.1% | 0.01 0.01 0.01 0.01 0.01 | 58% 53% 53% 58% 58% | 0 0
+  today+ends 0.012 0.03 | 55.8% | 0.01 0.01 0.01 0.01 0.01 | 58% 53% 53% 58% 57% | 4 6
+  all        0.012 0.03 | 55.7% | 0.01 0.01 0.01 0.01 0.02 | 58% 53% 52% 58% 57% | 2 6
+  all flat   0.011 0.03 | 56.1% | 0.01 0.01 0.01 0.01 0.01 | 58% 53% 53% 58% 59% | 2 2
+  last       0.012 0.03 | 55.7% | 0.01 0.01 0.01 0.01 0.02 | 58% 53% 52% 58% 57% | 4 6
+  last flat  0.012 0.03 | 56.1% | 0.01 0.01 0.01 0.01 0.01 | 58% 53% 53% 58% 58% | 3 2
+  start 0.3  0.011 0.03 | 55.8% | 0.01 0.01 0.01 0.01 0.02 | 58% 53% 52% 58% 57% | 3 6
+
+Astral, all against today by outcome of the round: searches; median change of the distance to A; of the B share; Spearman of the change with log(depth new / old)
+  better   9  +0.096 min  -1.7%
+  same    28  +0.020 min  -0.5%
+  worse   35  +0.086 min  -2.5%
+  Spearman: distance -0.39, B share 0.35 (n 72)
+without the unit's best old search, which made ref A: today, all: 0.138, 0.184
