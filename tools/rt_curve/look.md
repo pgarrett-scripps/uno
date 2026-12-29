@@ -18,3 +18,11 @@ Excess = (share - chance) / (1 - chance), a rough estimate of the share of true 
 - R3. The part that does it is the narrowing around the curve, not the pool (all or last) and not the sloped ends: `last` and `all` with flat ends are as wrong as `all`.
   Reason: the 2.5 min start is almost half of an 11 min gradient; a free curve fitted there follows the random anchors, a straight line cannot.
 - R4. With the steps scaled to the RT range the narrowing would do no harm on Astral. (Only checked, not proposed by default.)
+
+## Results from the logs (look_logs.py, look_logs.txt; table experiments/rt_curve/look_logs.tsv)
+- L1 holds for Astral (excess under 0.15 in 60 of 72 searches, median 13%) and HeLa 5 min (median 57%), fails for FAIMS (46%, not over 50%).
+- L2 holds. Long runs have an even lower excess (median 2.7% C base, 3.6% A base) and gain. A low share of true anchors is therefore not what sets Astral apart; it does not explain the harm alone.
+- L3 holds. RT range and enrichment over chance separate all sets (AUC 0.94, 0.95), but every worse search is an Astral one and every better search outside Astral is a long run, so any number that names the data set does this.
+  Within Astral (9 better, 35 worse) they give 0.47 and 0.61. C and A have no worse search, so nothing can be tested there.
+- L4 fails: new pairs / old pairs has AUC 0.55 within Astral.
+- L5 fails as an explanation: the first rt_sig is larger in 28 of 35 worse searches, but also in 7 of 9 better ones and 18 of 28 unchanged ones.
