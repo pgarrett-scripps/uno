@@ -44,3 +44,14 @@ Known when written: the port was tried on three HeLa/FAIMS searches; no Astral c
 - S2. It goes with the harm: the change of the B share in the first fifth has a Spearman of at least 0.4 with log(depth new / old), and is larger in worse than in same searches.
 - S3. "start 0.3" removes it in at least 28 of the 35 worse searches (first-fifth distance to ref A within 0.1 min of today's).
 - S4. On the 18 saved long-run sets "start 0.3" loses the gain (worst tenth to the reference nearer to today's 52 min than to the 8.8 min of `all`): one fixed narrow start cannot serve both, the start has to depend on the run length.
+
+## Results S1-S4 (look_follow.txt)
+- S1 holds. In the first fifth the curve is too late, in one direction: more than 0.3 min above ref A in 51 of 72 Astral searches, below in 1 (today 10 and 0). The 2.5 min start is already too late there in 69 of 72; today's straight-line steps mostly repair it, the bent steps keep it.
+- S2 holds, moderately: Spearman 0.41 (B share), -0.46 (distance). Over 0.3 min farther than today in 29 of 35 worse, 11 of 28 same and 5 of 9 better searches. So it explains most of the harm, not every search.
+- S3 fails, just: "start 0.3" is within 0.1 min of today in 27 of 35 worse searches, not the 28 asked for (`all`: 3).
+- S4 holds. On the 18 long-run sets the worst tenth is 50.8 (today), 9.1 (`all`), 43.9 min ("start 0.3").
+
+## Reading
+The 2.5 min start is a quarter of an 11 min run on each side. At the early end it cannot reach below the first peptides, so random anchors lie only above the relation and pull the curve late. (Likely mechanism, fits S1; not isolated by a test of its own.)
+HeLa 5 min is even shorter and unharmed: more than half of its anchors are true. Long runs have few true anchors but 2.5 min is under 2% of the run. The harm needs both: a wide start for the run length AND few true anchors.
+Not shown: that a better first curve also gives the depth back. That needs searches.

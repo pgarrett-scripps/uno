@@ -1,0 +1,30 @@
+S1, first fifth, curve minus ref A (min): median; searches above +0.3, below -0.3, of 72
+  today  +0.02  10 0
+  all    +0.72  51 1
+  start  +0.89  69 0
+S2, first fifth, all against today: Spearman with log(depth new / old): B share 0.41 (n 72), distance -0.46
+  better  9: distance 0.10 > 0.60 min, B share 14% > 11%; over 0.3 min farther than today 5
+  same   28: distance 0.11 > 0.45 min, B share 22% > 18%; over 0.3 min farther than today 11
+  worse  35: distance 0.10 > 1.43 min, B share 18% > 10%; over 0.3 min farther than today 29
+S3, start 0.3 within 0.1 min of today in the first fifth: 27 of 35 worse searches; all 3
+S4, long runs, worst tenth to the reference (min), rt seed of the search
+  q1.A05.0  today  12.9  all   2.6  start 0.3   3.7
+  q1.A05.1  today  77.9  all  19.6  start 0.3  66.8
+  q1.A05.2  today  67.7  all  21.6  start 0.3  49.3
+  q1.B04.0  today  20.7  all   7.4  start 0.3  50.8
+  q1.B04.1  today  24.1  all   6.3  start 0.3  42.6
+  q1.B04.2  today  20.7  all   7.7  start 0.3  45.2
+  q1.C02.0  today  70.8  all  21.3  start 0.3  28.0
+  q1.C02.1  today  71.2  all  21.0  start 0.3  84.8
+  q1.C02.2  today  64.7  all  12.4  start 0.3  45.4
+  q1.C04.0  today  64.9  all  10.2  start 0.3  10.7
+  q1.C04.1  today  64.7  all   9.3  start 0.3  10.0
+  q1.C04.2  today  64.1  all   9.0  start 0.3  68.7
+  q1.D01.0  today  37.6  all   7.0  start 0.3  82.6
+  q1.D01.1  today  37.3  all   7.9  start 0.3  49.0
+  q1.D01.2  today   7.8  all   9.1  start 0.3   8.5
+  q1.E04.0  today   8.6  all   7.8  start 0.3   7.6
+  q1.E04.1  today  21.8  all   7.6  start 0.3  24.9
+  q1.E04.2  today  71.4  all  17.6  start 0.3  41.0
+  median    today  50.8  all   9.1  start 0.3  43.9
+  lowest worst tenth: {'all': 16, 'today': 1, 'start 0.3': 1}
