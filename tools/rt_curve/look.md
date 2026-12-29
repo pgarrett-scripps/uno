@@ -26,3 +26,8 @@ Excess = (share - chance) / (1 - chance), a rough estimate of the share of true 
   Within Astral (9 better, 35 worse) they give 0.47 and 0.61. C and A have no worse search, so nothing can be tested there.
 - L4 fails: new pairs / old pairs has AUC 0.55 within Astral.
 - L5 fails as an explanation: the first rt_sig is larger in 28 of 35 worse searches, but also in 7 of 9 better ones and 18 of 28 unchanged ones.
+
+## Measures for R1-R4 (fixed before the table was run on Astral)
+Ref A, the curve of the best old search, grew out of an old first curve and so favours it. Therefore also ref B: anchors of proteins in the own-1% lists of both the best old and the best new search;
+a curve is better if more of them lie within 0.3 min. R1 counts as shown only if both agree. Variants: today, all, last, each with and without the sloped ends; "start 0.3" for R4 (line search and one bent step at 0.3 min).
+Known when written: the port was tried on three HeLa/FAIMS searches; no Astral curve had been looked at.
